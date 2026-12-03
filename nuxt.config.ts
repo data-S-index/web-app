@@ -115,30 +115,9 @@ export default defineNuxtConfig({
         contentUsage: {
           bots: "y",
           "train-ai": "n",
-          "ai-output": "n",
+          "ai-output": "y",
           search: "y",
         },
-        contentSignal: {
-          search: "yes",
-          "ai-input": "no",
-          "ai-train": "no",
-        },
-      },
-      {
-        // allow for cloudflare only
-        userAgent: ["Cloudflare-AI-Search", "Cloudflare-AutoRAG"],
-        allow: "/",
-        disallow: [
-          "/api/",
-          "/login",
-          "/signup",
-          "/forgot-password",
-          "/reset-password",
-          "/profile",
-          "/embed/",
-          "/fuji",
-          "/job-status",
-        ],
         contentSignal: {
           search: "yes",
           "ai-input": "yes",
