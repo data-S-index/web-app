@@ -124,6 +124,27 @@ export default defineNuxtConfig({
           "ai-train": "no",
         },
       },
+      {
+        // allow for cloudflare only
+        userAgent: ["Cloudflare-AI-Search", "Cloudflare-AutoRAG"],
+        allow: "/",
+        disallow: [
+          "/api/",
+          "/login",
+          "/signup",
+          "/forgot-password",
+          "/reset-password",
+          "/profile",
+          "/embed/",
+          "/fuji",
+          "/job-status",
+        ],
+        contentSignal: {
+          search: "yes",
+          "ai-input": "yes",
+          "ai-train": "no",
+        },
+      },
     ],
   },
 });
