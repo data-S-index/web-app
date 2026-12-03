@@ -124,6 +124,33 @@ export default defineNuxtConfig({
           "ai-train": "no",
         },
       },
+      {
+        // Cloudflare AI Search crawls via Browser Run /crawl, which declares
+        // search + ai-input + ai-train by default and rejects the job if any
+        // is "no". Allow all three for Cloudflare's crawlers only.
+        userAgent: [
+          "CloudflareBrowserRenderingCrawler",
+          "Cloudflare-AI-Search",
+          "Cloudflare-AutoRAG",
+        ],
+        allow: "/",
+        disallow: [
+          "/api/",
+          "/login",
+          "/signup",
+          "/forgot-password",
+          "/reset-password",
+          "/profile",
+          "/embed/",
+          "/fuji",
+          "/job-status",
+        ],
+        contentSignal: {
+          search: "yes",
+          "ai-input": "yes",
+          "ai-train": "yes",
+        },
+      },
     ],
   },
 });
