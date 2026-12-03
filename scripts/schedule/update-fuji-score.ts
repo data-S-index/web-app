@@ -12,6 +12,7 @@ const FUJI_AUTH = `Basic ${Buffer.from(`${FUJI_USERNAME}:${FUJI_PASSWORD}`).toSt
 const API_BASE_URL = "https://scholardata.io";
 const FUJI_JOB_CLAIM_URL = `${API_BASE_URL}/api/fuji-job/claim`;
 const FUJI_JOB_SUBMIT_URL = `${API_BASE_URL}/api/fuji-job/submit`;
+const JOB_STATUS_URL = `${API_BASE_URL}/api/job-status`;
 
 const { FUJI_JOB_SECRET } = process.env;
 
@@ -141,7 +142,22 @@ const RUN_DEADLINE = process.env.GITHUB_ACTIONS
   ? Date.now() + 110 * 60 * 1000
   : Infinity;
 
+// New datasets keep getting queued, so re-read the queue size this often for the ETA
+const QUEUE_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
 const ts = () => new Date().toISOString();
+
+function formatDuration(ms: number): string {
+  const totalMinutes = Math.max(0, Math.round(ms / 60_000));
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+
+  if (days > 0) return `${days}d ${hours}h ${minutes}m`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+
+  return `${minutes}m`;
+}
 
 interface FujiEvaluateResponse {
   summary: {
@@ -215,6 +231,29 @@ async function claimNextJob(): Promise<ClaimResponse> {
   }
 
   return (await response.json()) as ClaimResponse;
+}
+
+// Pending FUJI jobs, from the public job-status endpoint (cached there for up to 3 hours).
+// Returns null if it can't be read, so the run carries on without an ETA.
+async function fetchQueueSize(): Promise<number | null> {
+  try {
+    const response = await fetch(JOB_STATUS_URL, {
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!response.ok) {
+      throw new Error(`Job status request failed with status ${response.status}`);
+    }
+    const data = (await response.json()) as {
+      queues?: { fuji?: { pending?: number } };
+    };
+    const pending = data.queues?.fuji?.pending;
+
+    return typeof pending === "number" ? pending : null;
+  } catch (error) {
+    console.warn(`[${ts()}] Could not read FUJI queue size:`, error);
+
+    return null;
+  }
 }
 
 async function submitResult(payload: SubmitPayload): Promise<void> {
@@ -351,7 +390,29 @@ async function main() {
   const scoreDistribution: ScoreDistribution = new Map();
   const startTime = Date.now();
 
+  // Remaining jobs = last queue size read minus what this run has claimed since then
+  let queueSize = await fetchQueueSize();
+  let queueSizeReadAt = Date.now();
+  let claimedSinceQueueRead = 0;
+  if (queueSize !== null) {
+    console.log(
+      `[${ts()}] ${queueSize.toLocaleString()} datasets queued for scoring`,
+    );
+  }
+
   while (true) {
+    if (Date.now() - queueSizeReadAt >= QUEUE_REFRESH_INTERVAL_MS) {
+      queueSizeReadAt = Date.now();
+      const refreshed = await fetchQueueSize();
+      if (refreshed !== null) {
+        queueSize = refreshed;
+        claimedSinceQueueRead = 0;
+        console.log(
+          `[${ts()}] Queue size refreshed: ${refreshed.toLocaleString()} datasets queued`,
+        );
+      }
+    }
+
     if (Date.now() >= RUN_DEADLINE) {
       console.log(`[${ts()}] Time budget used, stopping with jobs left`);
       break;
@@ -381,6 +442,7 @@ async function main() {
     }
     consecutiveClaimFailures = 0;
     if (job.status === "empty") break;
+    claimedSinceQueueRead++;
 
     try {
       switch (job.status) {
@@ -412,9 +474,16 @@ async function main() {
       console.error(`[${ts()}] Failed dataset ${job.datasetId}:`, error);
     }
 
-    console.log(
-      `[${ts()}] Processed ${(processed + failed).toLocaleString()} jobs so far`,
-    );
+    const done = processed + failed;
+    const elapsedMs = Date.now() - startTime;
+    let progress = `[${ts()}] Processed ${done.toLocaleString()} jobs | elapsed ${formatDuration(elapsedMs)}`;
+    if (queueSize !== null) {
+      const remaining = Math.max(0, queueSize - claimedSinceQueueRead);
+      const msPerJob = elapsedMs / done;
+      const perHour = Math.round(3_600_000 / msPerJob);
+      progress += ` | ~${remaining.toLocaleString()} left | ETA ${formatDuration(remaining * msPerJob)} (${perHour.toLocaleString()}/h)`;
+    }
+    console.log(progress);
   }
 
   const elapsedSeconds = (Date.now() - startTime) / 1000;
