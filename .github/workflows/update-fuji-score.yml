@@ -10,24 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
-    strategy:
-      fail-fast: false
-      matrix:
-        worker: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-
-    services:
-      fujirest:
-        image: ghcr.io/pangaea-data-publisher/fuji:3.5.0
-        ports:
-          - 1071:1071
-        env:
-          ENABLE_CORS: "true"
-
     env:
-      FUJI_URL: http://localhost:1071
+      FUJI_URL: https://mc-mulwihhxbw.bunny.run
       FUJI_JOB_SECRET: ${{ secrets.FUJI_JOB_SECRET }}
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-      JOB_NAME: Update FUJI scores (${{ matrix.worker }}/10)
+      JOB_NAME: Update FUJI scores
 
     steps:
       - uses: actions/checkout@v4

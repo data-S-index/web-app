@@ -113,7 +113,7 @@ const JOBS = computed(() => [
     name: "FUJI scoring",
     workflow: "update-fuji-score.yml",
     description:
-      "10 workers claim queued datasets and compute their FAIR scores.",
+      "One worker claims queued datasets and computes their FAIR scores.",
     schedule: "Daily at 06:17 and 18:17 UTC",
     intervalHours: 12,
     queue: "fuji" as QueueKey,

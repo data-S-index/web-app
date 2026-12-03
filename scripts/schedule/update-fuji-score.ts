@@ -1,6 +1,8 @@
 import { notifyRunFailure, notifyRunResult } from "./notify-discord";
 
-const FUJI_BASE_URL = "http://localhost:1071";
+const FUJI_BASE_URL = (
+  process.env.FUJI_URL ?? "https://mc-mulwihhxbw.bunny.run"
+).replace(/\/+$/, "");
 const FUJI_EVALUATE_URL = `${FUJI_BASE_URL}/fuji/api/v1/evaluate`;
 const FUJI_HEALTH_URL = `${FUJI_BASE_URL}/fuji/api/v1/`;
 const FUJI_USERNAME = "marvel";
@@ -13,7 +15,6 @@ const FUJI_JOB_SUBMIT_URL = `${API_BASE_URL}/api/fuji-job/submit`;
 
 const { FUJI_JOB_SECRET } = process.env;
 
-// Each of the 10 matrix workers runs this script, so the workflow passes a per-worker name
 const JOB_NAME =
   process.env.JOB_NAME ?? process.env.GITHUB_WORKFLOW ?? "Update FUJI scores";
 
@@ -133,9 +134,12 @@ const HEALTH_CHECK_ATTEMPTS = 10;
 const MAX_CONSECUTIVE_CLAIM_FAILURES = 5;
 const CLAIM_RETRY_DELAY_MS = 5_000;
 
-// Stop claiming before the workflow's 120 minute timeout, which would kill the
-// worker before it sends its summary and drop the dataset it had claimed
-const RUN_DEADLINE = Date.now() + 110 * 60 * 1000;
+// In GitHub Actions, stop claiming before the workflow's 120 minute timeout, which would
+// kill the run before it sends its summary and drop the dataset it had claimed.
+// Local runs keep going until the queue is empty.
+const RUN_DEADLINE = process.env.GITHUB_ACTIONS
+  ? Date.now() + 110 * 60 * 1000
+  : Infinity;
 
 const ts = () => new Date().toISOString();
 
@@ -429,7 +433,7 @@ async function main() {
     );
   }
 
-  // Skip empty runs, otherwise the 10 workers flood the channel when the queue is drained
+  // Skip empty runs so a drained queue does not post to the channel
   if (processed + failed > 0) {
     await notifyRunResult(JOB_NAME, {
       total: processed + failed,
