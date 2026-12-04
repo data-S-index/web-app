@@ -1,10 +1,37 @@
 import { notifyRunFailure, notifyRunResult } from "./notify-discord";
 
-const FUJI_BASE_URL = (
-  process.env.FUJI_URL ?? "https://mc-mulwihhxbw.bunny.run"
-).replace(/\/+$/, "");
-const FUJI_EVALUATE_URL = `${FUJI_BASE_URL}/fuji/api/v1/evaluate`;
-const FUJI_HEALTH_URL = `${FUJI_BASE_URL}/fuji/api/v1/`;
+// FUJI servers to spread evaluations across, as a comma-separated FUJI_URLS
+// (or a single FUJI_URL). Requests alternate between the servers that pass the
+// startup health check.
+const DEFAULT_FUJI_URLS = [
+  "https://mc-mulwihhxbw.bunny.run",
+  "https://mc-glgu7jhtbj.bunny.run",
+];
+
+const FUJI_BASE_URLS = (
+  process.env.FUJI_URLS?.split(",") ??
+  (process.env.FUJI_URL ? [process.env.FUJI_URL] : DEFAULT_FUJI_URLS)
+)
+  .map((url) => url.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
+if (FUJI_BASE_URLS.length === 0) {
+  throw new Error("No FUJI server URLs configured");
+}
+
+const evaluateUrl = (base: string) => `${base}/fuji/api/v1/evaluate`;
+const healthUrl = (base: string) => `${base}/fuji/api/v1/`;
+
+// Servers that passed the health check, filled in by waitForFujiServices
+let fujiServers: string[] = [];
+let nextServerIndex = 0;
+
+function nextFujiServer(): string {
+  const server = fujiServers[nextServerIndex % fujiServers.length];
+  nextServerIndex++;
+
+  return server;
+}
 const FUJI_USERNAME = "marvel";
 const FUJI_PASSWORD = "wonderwoman";
 const FUJI_AUTH = `Basic ${Buffer.from(`${FUJI_USERNAME}:${FUJI_PASSWORD}`).toString("base64")}`;
@@ -188,23 +215,25 @@ type ClaimResponse =
       publisherId: string;
     };
 
-async function waitForFujiService(): Promise<void> {
-  console.log(`[${ts()}] Checking FUJI service at ${FUJI_BASE_URL}...`);
+async function waitForFujiService(base: string): Promise<boolean> {
+  console.log(`[${ts()}] Checking FUJI service at ${base}...`);
 
   for (let attempt = 1; attempt <= HEALTH_CHECK_ATTEMPTS; attempt++) {
     try {
-      const res = await fetch(FUJI_HEALTH_URL);
+      const res = await fetch(healthUrl(base));
       if (res.ok || res.status < 500) {
-        console.log(`[${ts()}] FUJI service is ready (attempt ${attempt})`);
+        console.log(
+          `[${ts()}] FUJI service at ${base} is ready (attempt ${attempt})`,
+        );
 
-        return;
+        return true;
       }
       console.log(
-        `[${ts()}] Attempt ${attempt}/${HEALTH_CHECK_ATTEMPTS}: service returned ${res.status}, retrying...`,
+        `[${ts()}] ${base} attempt ${attempt}/${HEALTH_CHECK_ATTEMPTS}: service returned ${res.status}, retrying...`,
       );
     } catch {
       console.log(
-        `[${ts()}] Attempt ${attempt}/${HEALTH_CHECK_ATTEMPTS}: service unreachable, retrying...`,
+        `[${ts()}] ${base} attempt ${attempt}/${HEALTH_CHECK_ATTEMPTS}: service unreachable, retrying...`,
       );
     }
 
@@ -215,8 +244,24 @@ async function waitForFujiService(): Promise<void> {
     }
   }
 
-  throw new Error(
-    `FUJI service did not become ready after ${HEALTH_CHECK_ATTEMPTS} attempts`,
+  console.warn(
+    `[${ts()}] FUJI service at ${base} did not become ready after ${HEALTH_CHECK_ATTEMPTS} attempts`,
+  );
+
+  return false;
+}
+
+// Checks every server at once and keeps the ready ones. Fails only if none are.
+async function waitForFujiServices(): Promise<void> {
+  const ready = await Promise.all(FUJI_BASE_URLS.map(waitForFujiService));
+  fujiServers = FUJI_BASE_URLS.filter((_, i) => ready[i]);
+
+  if (fujiServers.length === 0) {
+    throw new Error("No FUJI service became ready");
+  }
+
+  console.log(
+    `[${ts()}] Alternating between ${fujiServers.length} FUJI server(s): ${fujiServers.join(", ")}`,
   );
 }
 
@@ -295,7 +340,8 @@ async function evaluateDataset(
     return { source: "hardcoded", score };
   }
 
-  const response = await fetch(FUJI_EVALUATE_URL, {
+  const server = nextFujiServer();
+  const response = await fetch(evaluateUrl(server), {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: FUJI_AUTH },
     body: JSON.stringify({
@@ -310,7 +356,7 @@ async function evaluateDataset(
 
   if (!response.ok) {
     throw new Error(
-      `FUJI returned ${response.status} for dataset ${datasetId}`,
+      `FUJI at ${server} returned ${response.status} for dataset ${datasetId}`,
     );
   }
 
@@ -333,7 +379,7 @@ async function evaluateDataset(
   });
 
   console.log(
-    `[${ts()}] Scored dataset ${datasetId} (${identifier}) (${publisherId}): ${score.toFixed(2)}`,
+    `[${ts()}] Scored dataset ${datasetId} (${identifier}) (${publisherId}): ${score.toFixed(2)} [${server}]`,
   );
 
   return { source: "organic", score: parsedScore };
@@ -376,7 +422,7 @@ function formatScoreDistribution(distribution: ScoreDistribution): string {
 }
 
 async function main() {
-  await waitForFujiService();
+  await waitForFujiServices();
 
   console.log(`[${ts()}] Starting FUJI score calculation...`);
 

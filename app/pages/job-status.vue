@@ -128,10 +128,10 @@ const coverage = (done: number | undefined, total: number | undefined) => {
 const JOBS = computed(() => [
   {
     name: "FUJI scoring",
-    // Runs on a dedicated server, so its status comes from the database
+    // Runs on dedicated servers, so its status comes from the database
     workflow: null,
     description:
-      "One worker on a dedicated server claims queued datasets and computes their FAIR scores.",
+      "One worker claims queued datasets and alternates between two FUJI servers to compute their FAIR scores.",
     schedule: "Continuous",
     intervalHours: 0,
     queue: "fuji" as QueueKey,
