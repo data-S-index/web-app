@@ -1,6 +1,6 @@
 # Running the FUJI workers
 
-FAIR scores are computed by `scripts/schedule/update-fuji-score.ts`, running on a server inside tmux. Two FUJI servers are available, so we run two workers, one for each server. The script and its logs refer to the servers by label:
+FAIR scores are computed by `scripts/schedule/update-fuji-score.ts`, running on a server inside tmux. We run two copies of it. Each one takes turns between both FUJI servers, which the script and its logs refer to by label:
 
 | Label    | FUJI server                       |
 | -------- | --------------------------------- |
@@ -21,32 +21,13 @@ On the server, from the project folder:
 
 ## Start both workers
 
-The `cd` must come before `tmux new-session`, because new windows start in the folder the session was created in.
+From the project folder:
 
-```bash
-cd ~/path/to/s-index-web-app
-
-# Window 1: bunny1
-tmux new-session -d -s fuji -n bunny1
-tmux send-keys -t fuji:bunny1 'JOB_NAME="FUJI (bunny1)" FUJI_SERVER=bunny1 pnpm scripts:fuji:update 2>&1 | tee -a fuji-bunny1.log' Enter
-
-# Window 2: bunny2
-tmux new-window -t fuji -n bunny2
-tmux send-keys -t fuji:bunny2 'JOB_NAME="FUJI (bunny2)" FUJI_SERVER=bunny2 pnpm scripts:fuji:update 2>&1 | tee -a fuji-bunny2.log' Enter
-
-tmux attach -t fuji
-```
-
-Each worker's output is also appended to its own log file (`fuji-bunny1.log` and `fuji-bunny2.log`), so you can still read it after the window is closed.
-
-### Side by side instead
-
-To see both workers in one window, create the session as above, then split it instead of creating a second window:
-
-```bash
-tmux split-window -h -t fuji:bunny1
-tmux send-keys -t fuji:bunny1.1 'JOB_NAME="FUJI (bunny2)" FUJI_SERVER=bunny2 pnpm scripts:fuji:update 2>&1 | tee -a fuji-bunny2.log' Enter
-```
+1. `tmux new -s fuji -n fuji1` to start the session in a window named `fuji1`.
+2. `pnpm scripts:fuji:update`
+3. Press `Ctrl-b :`, type `new-window -n fuji2` and press Enter to open a second window named `fuji2`.
+4. `pnpm scripts:fuji:update`
+5. Press `Ctrl-b d` to detach. Both workers keep running.
 
 ## Using tmux
 
@@ -54,9 +35,8 @@ Press `Ctrl-b`, let go, then the key:
 
 | Keys                      | Action                                         |
 | ------------------------- | ---------------------------------------------- |
-| `Ctrl-b 0` / `Ctrl-b 1`   | Go to the bunny1 or bunny2 window              |
+| `Ctrl-b 0` / `Ctrl-b 1`   | Go to `fuji1` or `fuji2`                       |
 | `Ctrl-b n` / `Ctrl-b p`   | Next or previous window                        |
-| `Ctrl-b` + arrow key      | Move between halves of a split window          |
 | `Ctrl-b d`                | Detach and leave the workers running           |
 | `Ctrl-b [`                | Scroll mode (arrow keys or PgUp, `q` to leave) |
 
@@ -77,7 +57,7 @@ All of these are environment variables, set on the command line or in `.env`. Va
 | `FUJI_SERVER`                | All known servers        | Comma-separated server labels, such as `bunny1` or `bunny1,bunny2`. With more than one, the worker takes turns between the ones that respond at startup. |
 | `FUJI_URLS`                  | All known servers        | Comma-separated server URLs, for servers without a label. Used only if `FUJI_SERVER` isn't set.               |
 | `FUJI_URL`                   | All known servers        | A single server URL. Used only if neither of the above is set.                                               |
-| `JOB_NAME`                   | `Update FUJI scores`     | Name shown in Discord posts. Give each worker its own.                                                       |
+| `JOB_NAME`                   | `Update FUJI scores`     | Name shown in Discord posts. Set a different one per worker to tell their posts apart.                      |
 | `FUJI_PROGRESS_REPORT_EVERY` | `10000`                  | How often to post a Discord checkpoint, in datasets scored.                                                  |
 | `FUJI_JOB_SECRET`            | None (required)          | Secret for the claim and submit endpoints.                                                                   |
 | `DISCORD_WEBHOOK_URL`        | None                     | Where updates are posted. If it isn't set, nothing is posted.                                                |
