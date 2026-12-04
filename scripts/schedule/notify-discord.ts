@@ -8,7 +8,7 @@ const MAX_DETAILS_LENGTH = 3900;
 
 function truncate(text: string, max: number): string {
   if (text.length <= max) return text;
-  const suffix = "\n… (truncated, see workflow logs)";
+  const suffix = "\n… (truncated, see logs)";
 
   return text.slice(0, max - suffix.length) + suffix;
 }
@@ -99,6 +99,28 @@ export async function notifyRunResult(
           : "Run completed.",
     color: failed > 0 ? COLOR_WARNING : COLOR_SUCCESS,
     fields: total === 0 ? [] : fields,
+  });
+}
+
+// A checkpoint from a long-running job, posted while it keeps going
+export async function notifyRunProgress(
+  jobName: string,
+  title: string,
+  fields: Record<string, string | number>,
+  // Extra text shown in a code block, truncated to fit Discord's limit
+  details?: string,
+): Promise<void> {
+  await postEmbed({
+    title: `${jobName}: ${title}`,
+    description: details
+      ? `\`\`\`\n${truncate(details, MAX_DETAILS_LENGTH)}\n\`\`\``
+      : undefined,
+    color: COLOR_SUCCESS,
+    fields: Object.entries(fields).map(([name, value]) => ({
+      name,
+      value: typeof value === "number" ? value.toLocaleString() : value,
+      inline: true,
+    })),
   });
 }
 

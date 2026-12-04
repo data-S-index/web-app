@@ -1,4 +1,8 @@
-import { notifyRunFailure, notifyRunResult } from "./notify-discord";
+import {
+  notifyRunFailure,
+  notifyRunProgress,
+  notifyRunResult,
+} from "./notify-discord";
 
 // FUJI servers to spread evaluations across, as a comma-separated FUJI_URLS
 // (or a single FUJI_URL). Requests alternate between the servers that pass the
@@ -168,6 +172,11 @@ const CLAIM_RETRY_DELAY_MS = 5_000;
 const RUN_DEADLINE = process.env.GITHUB_ACTIONS
   ? Date.now() + 110 * 60 * 1000
   : Infinity;
+
+// Post a checkpoint to Discord each time this many more datasets are scored
+const PROGRESS_REPORT_EVERY = Number(
+  process.env.FUJI_PROGRESS_REPORT_EVERY ?? 10_000,
+);
 
 // New datasets keep getting queued, so re-read the queue size this often for the ETA
 const QUEUE_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -436,6 +445,60 @@ async function main() {
   const scoreDistribution: ScoreDistribution = new Map();
   const startTime = Date.now();
 
+  // Since the last Discord checkpoint
+  let batch = {
+    distribution: new Map() as ScoreDistribution,
+    hardcoded: 0,
+    organic: 0,
+    failed: 0,
+    startedAt: startTime,
+  };
+
+  // Remaining queue at this worker's own rate since the run started
+  const estimateEta = (): string => {
+    const done = processed + failed;
+    if (queueSize === null || done === 0) return "Unknown";
+    const remaining = Math.max(0, queueSize - claimedSinceQueueRead);
+    const msPerJob = (Date.now() - startTime) / done;
+
+    return `${formatDuration(remaining * msPerJob)} (~${remaining.toLocaleString()} left at ${Math.round(3_600_000 / msPerJob).toLocaleString()}/h)`;
+  };
+
+  const postCheckpoint = async () => {
+    const scored = hardcoded + organic;
+    const eta = estimateEta();
+    const report = formatScoreDistribution(batch.distribution);
+    const title = `${scored.toLocaleString()} datasets scored`;
+    console.log(
+      `[${ts()}] Checkpoint: ${title} | ETA ${eta}${report ? `\nOrganic score distribution for this batch:\n${report}` : ""}`,
+    );
+
+    await notifyRunProgress(
+      JOB_NAME,
+      title,
+      {
+        "This batch": `${(batch.hardcoded + batch.organic).toLocaleString()} in ${formatDuration(Date.now() - batch.startedAt)}`,
+        "Batch hardcoded": batch.hardcoded,
+        "Batch organic": batch.organic,
+        "Batch failed": batch.failed,
+        "Run failed": failed,
+        "Run elapsed": formatDuration(Date.now() - startTime),
+        ETA: eta,
+      },
+      report
+        ? `Organic score distribution for this batch:\n${report}`
+        : undefined,
+    );
+
+    batch = {
+      distribution: new Map(),
+      hardcoded: 0,
+      organic: 0,
+      failed: 0,
+      startedAt: Date.now(),
+    };
+  };
+
   // Remaining jobs = last queue size read minus what this run has claimed since then
   let queueSize = await fetchQueueSize();
   let queueSizeReadAt = Date.now();
@@ -506,10 +569,16 @@ async function main() {
           );
           if (source === "hardcoded") {
             hardcoded++;
+            batch.hardcoded++;
           } else {
             organic++;
+            batch.organic++;
             // Hardcoded repos always get one fixed score, so only organic ones are worth reporting
             recordScore(scoreDistribution, job.publisherId, score);
+            recordScore(batch.distribution, job.publisherId, score);
+          }
+          if ((hardcoded + organic) % PROGRESS_REPORT_EVERY === 0) {
+            await postCheckpoint();
           }
           break;
         }
@@ -517,6 +586,7 @@ async function main() {
       processed++;
     } catch (error) {
       failed++;
+      batch.failed++;
       console.error(`[${ts()}] Failed dataset ${job.datasetId}:`, error);
     }
 
