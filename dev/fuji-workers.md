@@ -21,32 +21,34 @@ On the server, from the project folder:
 
 ## Start both workers
 
-From the project folder:
+Both workers run side by side in one tmux window, in a session named `fuji`. From the project folder:
 
-1. `tmux new -s fuji -n fuji1` to start the session in a window named `fuji1`.
-2. `pnpm scripts:fuji:update`
-3. Press `Ctrl-b :`, type `new-window -n fuji2` and press Enter to open a second window named `fuji2`.
-4. `pnpm scripts:fuji:update`
-5. Press `Ctrl-b d` to detach. Both workers keep running.
+1. `tmux new -s fuji` to start the session.
+2. `pnpm scripts:fuji:update` to start the first worker.
+3. Press `Ctrl-b %` to split the window into left and right halves. The cursor moves to the new right half.
+4. `pnpm scripts:fuji:update` to start the second worker.
+5. Press `Ctrl-b d` to detach. Both workers keep running after you log out.
+
+When you log back in, run `tmux attach -t fuji` to see both workers again.
 
 ## Using tmux
 
 Press `Ctrl-b`, let go, then the key:
 
-| Keys                      | Action                                         |
-| ------------------------- | ---------------------------------------------- |
-| `Ctrl-b 0` / `Ctrl-b 1`   | Go to `fuji1` or `fuji2`                       |
-| `Ctrl-b n` / `Ctrl-b p`   | Next or previous window                        |
-| `Ctrl-b d`                | Detach and leave the workers running           |
-| `Ctrl-b [`                | Scroll mode (arrow keys or PgUp, `q` to leave) |
+| Keys                 | Action                                                     |
+| -------------------- | ---------------------------------------------------------- |
+| `Ctrl-b` + arrow key | Move between the left and right worker                     |
+| `Ctrl-b z`           | Make the current worker full screen (again to go back)     |
+| `Ctrl-b d`           | Detach and leave the workers running                       |
+| `Ctrl-b [`           | Scroll mode (arrow keys or PgUp, `q` to leave)             |
 
-| Command                       | Action                       |
-| ----------------------------- | ---------------------------- |
-| `tmux attach -t fuji`         | Reattach to the session      |
-| `tmux ls`                     | List sessions                |
-| `tmux kill-session -t fuji`   | Stop both workers            |
+| Command                     | Action                  |
+| --------------------------- | ----------------------- |
+| `tmux attach -t fuji`       | Reattach to the session |
+| `tmux ls`                   | List sessions           |
+| `tmux kill-session -t fuji` | Stop both workers       |
 
-`Ctrl-C` in a window stops that worker.
+`Ctrl-C` in one half stops that worker.
 
 ## Settings
 
