@@ -36,6 +36,40 @@ let cachedRunsAt = 0;
 let cached: Awaited<ReturnType<typeof loadDatabaseStatus>> | null = null;
 let cachedAt = 0;
 
+// FUJI runs continuously on its own server rather than in GitHub Actions, so
+// its health comes from the database and is refreshed more often.
+const FUJI_CACHE_TTL_MS = 5 * 60 * 1000;
+
+let cachedFuji: Awaited<ReturnType<typeof loadFujiStatus>> | null = null;
+let cachedFujiAt = 0;
+
+// Every query here uses an index (FujiScore.updated, and FujiJob stays small)
+async function loadFujiStatus() {
+  const now = Date.now();
+  const hourAgo = new Date(now - 60 * 60 * 1000);
+  const dayAgo = new Date(now - 24 * 60 * 60 * 1000);
+
+  const [queue, latest, scoredLastHour, scoredLast24h] = await Promise.all([
+    prisma.fujiJob.aggregate({ _count: true, _min: { created: true } }),
+    prisma.fujiScore.aggregate({ _max: { updated: true } }),
+    prisma.fujiScore.count({ where: { updated: { gte: hourAgo } } }),
+    prisma.fujiScore.count({ where: { updated: { gte: dayAgo } } }),
+  ]);
+
+  return {
+    queue: {
+      pending: queue._count,
+      oldest: queue._min.created?.toISOString() ?? null,
+    },
+    // Submit only writes a score that beats the stored one, so these count
+    // added or improved scores, not every dataset the worker evaluated
+    lastScoredAt: latest._max.updated?.toISOString() ?? null,
+    scoredLastHour,
+    scoredLast24h,
+    checkedAt: new Date(now).toISOString(),
+  };
+}
+
 // Runs for each workflow file, newest first. Keeps the last good result if
 // GitHub can't be reached, and waits for the next window before retrying.
 async function loadRuns() {
@@ -82,9 +116,8 @@ async function loadRuns() {
 async function loadDatabaseStatus() {
   const pending = { _count: true, _min: { created: true } } as const;
 
-  const [fuji, dIndex, automatedUsers, automatedOrganizations, ingest, latest] =
+  const [dIndex, automatedUsers, automatedOrganizations, ingest, latest] =
     await Promise.all([
-      prisma.fujiJob.aggregate(pending),
       prisma.dIndexJob.aggregate(pending),
       prisma.automatedUserSIndexJob.aggregate(pending),
       prisma.automatedOrganizationSIndexJob.aggregate(pending),
@@ -102,14 +135,13 @@ async function loadDatabaseStatus() {
       }),
     ]);
 
-  const toQueue = (queue: typeof fuji) => ({
+  const toQueue = (queue: typeof dIndex) => ({
     pending: queue._count,
     oldest: queue._min.created?.toISOString() ?? null,
   });
 
   return {
     queues: {
-      fuji: toQueue(fuji),
       dIndex: toQueue(dIndex),
       automatedUsers: toQueue(automatedUsers),
       automatedOrganizations: toQueue(automatedOrganizations),
@@ -141,7 +173,21 @@ export default defineEventHandler(async () => {
         cachedAt = now;
       }
     })(),
+    (async () => {
+      if (cachedFuji === null || now - cachedFujiAt > FUJI_CACHE_TTL_MS) {
+        cachedFuji = await loadFujiStatus();
+        cachedFujiAt = now;
+      }
+    })(),
   ]);
 
-  return { ...cached!, runs };
+  const { queue: fujiQueue, ...fuji } = cachedFuji!;
+
+  // queues.fuji keeps its shape, as the FUJI worker reads it for its ETA
+  return {
+    ...cached!,
+    queues: { fuji: fujiQueue, ...cached!.queues },
+    fuji,
+    runs,
+  };
 });

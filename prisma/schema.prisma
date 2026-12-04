@@ -278,6 +278,9 @@ model FujiScore {
 
     created DateTime @default(now())
     updated DateTime @updatedAt
+
+    // Job status reads recent scoring activity by this column
+    @@index([updated])
 }
 
 model FujiJob {

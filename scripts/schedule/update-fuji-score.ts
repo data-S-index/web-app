@@ -233,7 +233,7 @@ async function claimNextJob(): Promise<ClaimResponse> {
   return (await response.json()) as ClaimResponse;
 }
 
-// Pending FUJI jobs, from the public job-status endpoint (cached there for up to 3 hours).
+// Pending FUJI jobs, from the public job-status endpoint (cached there for up to 5 minutes).
 // Returns null if it can't be read, so the run carries on without an ETA.
 async function fetchQueueSize(): Promise<number | null> {
   try {

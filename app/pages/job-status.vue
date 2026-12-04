@@ -41,14 +41,31 @@ type JobStatusResponse = {
     failed: number;
     lastRunUrl: string | null;
   }[];
+  fuji: {
+    lastScoredAt: string | null;
+    scoredLastHour: number;
+    scoredLast24h: number;
+    checkedAt: string;
+  };
   runs: Record<string, WorkflowRun[]> | null;
 };
 
 type JobState =
-  "healthy" | "running" | "failing" | "cancelled" | "overdue" | "unknown";
+  | "healthy"
+  | "idle"
+  | "running"
+  | "stalled"
+  | "failing"
+  | "cancelled"
+  | "overdue"
+  | "unknown";
 
 const REFRESH_INTERVAL_MS = 60 * 1000;
 const RUN_HISTORY_LENGTH = 10;
+
+// The FUJI worker runs continuously, so no new score for this long while
+// datasets are queued means it has stopped or is stuck
+const FUJI_STALL_MS = 30 * 60 * 1000;
 
 // Client only, as relative times would differ between the server and browser
 const {
@@ -111,11 +128,12 @@ const coverage = (done: number | undefined, total: number | undefined) => {
 const JOBS = computed(() => [
   {
     name: "FUJI scoring",
-    workflow: "update-fuji-score.yml",
+    // Runs on a dedicated server, so its status comes from the database
+    workflow: null,
     description:
-      "One worker claims queued datasets and computes their FAIR scores.",
-    schedule: "Daily at 06:17 and 18:17 UTC",
-    intervalHours: 12,
+      "One worker on a dedicated server claims queued datasets and computes their FAIR scores.",
+    schedule: "Continuous",
+    intervalHours: 0,
     queue: "fuji" as QueueKey,
     coverageLabel: "Datasets with a FAIR score",
     coverage: coverage(counts.value.fairScores, counts.value.datasets),
@@ -218,6 +236,16 @@ const STATE_META: Record<
     color: "warning",
     icon: "i-heroicons-exclamation-triangle-solid",
   },
+  idle: {
+    label: "Idle",
+    color: "success",
+    icon: "i-heroicons-check-circle-solid",
+  },
+  stalled: {
+    label: "Stalled",
+    color: "error",
+    icon: "i-heroicons-pause-circle-solid",
+  },
   overdue: {
     label: "Overdue",
     color: "warning",
@@ -245,8 +273,49 @@ function jobState(runs: WorkflowRun[], intervalHours: number): JobState {
   return latest.conclusion === "cancelled" ? "cancelled" : "healthy";
 }
 
+function fujiState(): JobState {
+  const fuji = jobStatus.value?.fuji;
+  const pending = jobStatus.value?.queues.fuji.pending ?? 0;
+  if (!fuji) return "unknown";
+
+  const lastScored = fuji.lastScoredAt ? Date.parse(fuji.lastScoredAt) : 0;
+  const sinceLastScore = Date.parse(fuji.checkedAt) - lastScored;
+  if (sinceLastScore <= FUJI_STALL_MS) return "running";
+
+  return pending > 0 ? "stalled" : "idle";
+}
+
+const fujiJob = (job: (typeof JOBS.value)[number]) => {
+  const fuji = jobStatus.value?.fuji;
+  const queue = jobStatus.value?.queues.fuji;
+
+  return {
+    ...job,
+    state: fujiState(),
+    latest: undefined,
+    history: [] as WorkflowRun[],
+    stats: [
+      {
+        label: "Last score saved",
+        value: fuji ? formatRelative(fuji.lastScoredAt) : "N/A",
+      },
+      {
+        label: "Scored, last hour",
+        value: formatCount(fuji?.scoredLastHour),
+      },
+      { label: "Pending", value: formatCount(queue?.pending) },
+      {
+        label: "Oldest pending",
+        value: queue?.oldest ? formatRelative(queue.oldest) : "Queue empty",
+      },
+    ],
+  };
+};
+
 const jobs = computed(() =>
   JOBS.value.map((job) => {
+    if (!job.workflow) return fujiJob(job);
+
     const runs = jobStatus.value?.runs?.[job.workflow] ?? [];
     const queue = job.queue ? jobStatus.value?.queues[job.queue] : undefined;
     const latest = runs[0];
@@ -292,11 +361,13 @@ const summary = computed(() => {
       icon: "i-heroicons-exclamation-triangle-solid",
       title: "Run history is unavailable",
       description:
-        "GitHub couldn't be reached, so job health is unknown. Queue and ingest figures are still available.",
+        "GitHub couldn't be reached, so the health of scheduled jobs is unknown. FUJI, queue and ingest figures are still available.",
     };
   }
 
-  const failing = jobs.value.filter((job) => job.state === "failing");
+  const failing = jobs.value.filter((job) =>
+    ["failing", "stalled"].includes(job.state),
+  );
   const attention = jobs.value.filter((job) =>
     ["cancelled", "overdue", "unknown"].includes(job.state),
   );
@@ -336,13 +407,21 @@ const pendingTotal = computed(() => {
   return Object.values(queues).reduce((sum, q) => sum + q.pending, 0);
 });
 
-// How long the FUJI queue would take at the last day's scoring rate
+// How long the FUJI queue would take at the current scoring rate, falling
+// back to the last day's rate when nothing was saved in the last hour
 const fujiEta = computed(() => {
   const pending = jobStatus.value?.queues.fuji.pending;
-  const perDay = jobStats.value?.fairScoresLast24h;
-  if (!pending || !perDay) return null;
+  const fuji = jobStatus.value?.fuji;
+  if (!pending || !fuji) return null;
 
-  return formatDuration((pending / perDay) * 86400);
+  if (fuji.scoredLastHour > 0) {
+    return formatDuration((pending / fuji.scoredLastHour) * 3600);
+  }
+  if (fuji.scoredLast24h > 0) {
+    return formatDuration((pending / fuji.scoredLast24h) * 86400);
+  }
+
+  return null;
 });
 
 const runDotClass = (run: WorkflowRun) => {
@@ -410,7 +489,7 @@ onUnmounted(() => {
         <p class="text-muted text-xs uppercase">FAIR scores, last 24 hours</p>
 
         <p class="mt-1 text-2xl font-bold tabular-nums">
-          {{ formatCount(jobStats?.fairScoresLast24h) }}
+          {{ formatCount(jobStatus?.fuji.scoredLast24h) }}
         </p>
 
         <p class="text-muted mt-1 text-xs">
@@ -439,7 +518,7 @@ onUnmounted(() => {
     </div>
 
     <div v-if="jobStatus" class="flex flex-col gap-4">
-      <UCard v-for="job in jobs" :key="job.workflow">
+      <UCard v-for="job in jobs" :key="job.name">
         <div class="flex flex-col gap-4">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div class="min-w-0">
@@ -449,7 +528,7 @@ onUnmounted(() => {
             </div>
 
             <UBadge
-              v-if="runsAvailable"
+              v-if="runsAvailable || !job.workflow"
               :color="STATE_META[job.state].color"
               :icon="STATE_META[job.state].icon"
               variant="subtle"
