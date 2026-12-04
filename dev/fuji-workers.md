@@ -1,11 +1,13 @@
 # Running the FUJI workers
 
-FAIR scores are computed by `scripts/schedule/update-fuji-score.ts`, running on a server inside tmux. Two FUJI servers are available, so we run two workers, one for each server:
+FAIR scores are computed by `scripts/schedule/update-fuji-score.ts`, running on a server inside tmux. Two FUJI servers are available, so we run two workers, one for each server. The script and its logs refer to the servers by label:
 
-| Worker   | FUJI server                       |
+| Label    | FUJI server                       |
 | -------- | --------------------------------- |
-| Server 1 | `https://mc-mulwihhxbw.bunny.run` |
-| Server 2 | `https://mc-glgu7jhtbj.bunny.run` |
+| `bunny1` | `https://mc-mulwihhxbw.bunny.run` |
+| `bunny2` | `https://mc-glgu7jhtbj.bunny.run` |
+
+To add a server, add it to `FUJI_SERVERS` at the top of `scripts/schedule/update-fuji-score.ts`.
 
 Both workers can run at the same time. The claim endpoint takes each job with `FOR UPDATE SKIP LOCKED`, so two workers never score the same dataset.
 
@@ -24,26 +26,26 @@ The `cd` must come before `tmux new-session`, because new windows start in the f
 ```bash
 cd ~/path/to/s-index-web-app
 
-# Window 1: server 1
-tmux new-session -d -s fuji -n server1
-tmux send-keys -t fuji:server1 'JOB_NAME="FUJI (server 1)" FUJI_URL=https://mc-mulwihhxbw.bunny.run pnpm scripts:fuji:update 2>&1 | tee -a fuji-server1.log' Enter
+# Window 1: bunny1
+tmux new-session -d -s fuji -n bunny1
+tmux send-keys -t fuji:bunny1 'JOB_NAME="FUJI (bunny1)" FUJI_SERVER=bunny1 pnpm scripts:fuji:update 2>&1 | tee -a fuji-bunny1.log' Enter
 
-# Window 2: server 2
-tmux new-window -t fuji -n server2
-tmux send-keys -t fuji:server2 'JOB_NAME="FUJI (server 2)" FUJI_URL=https://mc-glgu7jhtbj.bunny.run pnpm scripts:fuji:update 2>&1 | tee -a fuji-server2.log' Enter
+# Window 2: bunny2
+tmux new-window -t fuji -n bunny2
+tmux send-keys -t fuji:bunny2 'JOB_NAME="FUJI (bunny2)" FUJI_SERVER=bunny2 pnpm scripts:fuji:update 2>&1 | tee -a fuji-bunny2.log' Enter
 
 tmux attach -t fuji
 ```
 
-Each worker's output is also appended to its own log file (`fuji-server1.log` and `fuji-server2.log`), so you can still read it after the window is closed.
+Each worker's output is also appended to its own log file (`fuji-bunny1.log` and `fuji-bunny2.log`), so you can still read it after the window is closed.
 
 ### Side by side instead
 
 To see both workers in one window, create the session as above, then split it instead of creating a second window:
 
 ```bash
-tmux split-window -h -t fuji:server1
-tmux send-keys -t fuji:server1.1 'JOB_NAME="FUJI (server 2)" FUJI_URL=https://mc-glgu7jhtbj.bunny.run pnpm scripts:fuji:update 2>&1 | tee -a fuji-server2.log' Enter
+tmux split-window -h -t fuji:bunny1
+tmux send-keys -t fuji:bunny1.1 'JOB_NAME="FUJI (bunny2)" FUJI_SERVER=bunny2 pnpm scripts:fuji:update 2>&1 | tee -a fuji-bunny2.log' Enter
 ```
 
 ## Using tmux
@@ -52,7 +54,7 @@ Press `Ctrl-b`, let go, then the key:
 
 | Keys                      | Action                                         |
 | ------------------------- | ---------------------------------------------- |
-| `Ctrl-b 0` / `Ctrl-b 1`   | Go to the server 1 or server 2 window          |
+| `Ctrl-b 0` / `Ctrl-b 1`   | Go to the bunny1 or bunny2 window              |
 | `Ctrl-b n` / `Ctrl-b p`   | Next or previous window                        |
 | `Ctrl-b` + arrow key      | Move between halves of a split window          |
 | `Ctrl-b d`                | Detach and leave the workers running           |
@@ -72,8 +74,9 @@ All of these are environment variables, set on the command line or in `.env`. Va
 
 | Variable                     | Default                  | Purpose                                                                                                      |
 | ---------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `FUJI_URL`                   | Both servers             | The one FUJI server this worker uses.                                                                        |
-| `FUJI_URLS`                  | Both servers             | Comma-separated list of servers. The worker takes turns between the ones that respond at startup. Takes priority over `FUJI_URL`. |
+| `FUJI_SERVER`                | All known servers        | Comma-separated server labels, such as `bunny1` or `bunny1,bunny2`. With more than one, the worker takes turns between the ones that respond at startup. |
+| `FUJI_URLS`                  | All known servers        | Comma-separated server URLs, for servers without a label. Used only if `FUJI_SERVER` isn't set.               |
+| `FUJI_URL`                   | All known servers        | A single server URL. Used only if neither of the above is set.                                               |
 | `JOB_NAME`                   | `Update FUJI scores`     | Name shown in Discord posts. Give each worker its own.                                                       |
 | `FUJI_PROGRESS_REPORT_EVERY` | `10000`                  | How often to post a Discord checkpoint, in datasets scored.                                                  |
 | `FUJI_JOB_SECRET`            | None (required)          | Secret for the claim and submit endpoints.                                                                   |
@@ -81,10 +84,20 @@ All of these are environment variables, set on the command line or in `.env`. Va
 
 ## What to expect
 
+- **Logs:** each dataset sent to FUJI gets two lines: one when scoring starts and one when it finishes, with the score, the server label and how long it took:
+
+  ```text
+  [2026-12-04T18:02:11.204Z] Scoring dataset 81234 (10.5061/dryad.abc123) (dryad.dryad) on bunny1...
+  [2026-12-04T18:02:23.611Z] Scored dataset 81234 (10.5061/dryad.abc123) (dryad.dryad): 61.54 [bunny1] in 12.4s
+  ```
+
+  Datasets from publishers with a fixed score skip FUJI and get only the finishing line. Failures also show how long the attempt took.
+
 - **Discord checkpoints:** every 10,000 datasets scored, each worker posts:
   - the batch's counts and how long it took
   - failures and elapsed time for the whole run
   - an ETA
+  - the FUJI server label
   - the distribution of FUJI-computed scores by publisher for that batch
 - **ETA:** each worker estimates from its own rate only, so with two workers running each ETA is about twice the real time. The [job status page](https://scholardata.io/job-status) estimates from the database, so its ETA covers both workers.
 - **Stopping:** a worker runs until the queue is empty, then posts a final summary and exits. When run in GitHub Actions instead, it stops after 110 minutes.

@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 120
 
     env:
-      FUJI_URLS: https://mc-mulwihhxbw.bunny.run,https://mc-glgu7jhtbj.bunny.run
+      FUJI_SERVER: bunny1,bunny2
       FUJI_JOB_SECRET: ${{ secrets.FUJI_JOB_SECRET }}
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       JOB_NAME: Update FUJI scores
