@@ -5,15 +5,22 @@ export default defineEventHandler(async (event) => {
   const cacheKey = getUserDatasetsCacheKey(userId);
   const redis = getRedisClient();
 
-  try {
-    const cached = await redis.get(cacheKey);
-    if (cached) {
-      setHeader(event, "X-Cache", "HIT");
+  // Owners always get fresh data (the result is still written to the cache
+  // below); everyone else, including logged-out visitors, can be served from it
+  const session = await getUserSession(event);
+  const isOwner = session.user?.id === userId;
 
-      return JSON.parse(cached);
+  if (!isOwner) {
+    try {
+      const cached = await redis.get(cacheKey);
+      if (cached) {
+        setHeader(event, "X-Cache", "HIT");
+
+        return JSON.parse(cached);
+      }
+    } catch (error) {
+      console.error("Failed to read user datasets cache:", error);
     }
-  } catch (error) {
-    console.error("Failed to read user datasets cache:", error);
   }
 
   const userDatasets = await prisma.userDataset.findMany({
@@ -82,7 +89,7 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     console.error("Failed to write user datasets cache:", error);
   }
-  setHeader(event, "X-Cache", "MISS");
+  setHeader(event, "X-Cache", isOwner ? "BYPASS" : "MISS");
 
   return userDatasets;
 });
