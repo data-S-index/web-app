@@ -18,6 +18,8 @@ export default defineEventHandler(async (event) => {
     where: { id: userId },
   });
 
+  await invalidateUserDatasetsCache(userId);
+
   await clearUserSession(event);
 
   return { success: true };

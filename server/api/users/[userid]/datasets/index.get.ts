@@ -2,6 +2,20 @@ export default defineEventHandler(async (event) => {
   const { userid } = event.context.params as { userid: string };
   const userId = userid;
 
+  const cacheKey = getUserDatasetsCacheKey(userId);
+  const redis = getRedisClient();
+
+  try {
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      setHeader(event, "X-Cache", "HIT");
+
+      return JSON.parse(cached);
+    }
+  } catch (error) {
+    console.error("Failed to read user datasets cache:", error);
+  }
+
   const userDatasets = await prisma.userDataset.findMany({
     where: {
       userId,
@@ -59,11 +73,16 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  return (
-    userDatasets || {
-      data: [],
-      statusCode: 200,
-      statusMessage: "No datasets found",
-    }
-  );
+  try {
+    await redis.setex(
+      cacheKey,
+      USER_DATASETS_CACHE_TTL_SECONDS,
+      JSON.stringify(userDatasets),
+    );
+  } catch (error) {
+    console.error("Failed to write user datasets cache:", error);
+  }
+  setHeader(event, "X-Cache", "MISS");
+
+  return userDatasets;
 });

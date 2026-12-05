@@ -73,5 +73,7 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  await invalidateUserDatasetsCache(userId);
+
   return user;
 });

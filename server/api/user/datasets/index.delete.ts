@@ -52,5 +52,7 @@ export default defineEventHandler(async (event) => {
     },
   });
 
+  await invalidateUserDatasetsCache(userId);
+
   return { message: "Dataset removed from user" };
 });

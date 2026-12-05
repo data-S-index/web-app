@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const datasetIds = body.data.datasetIds;
+  const { datasetIds } = body.data;
 
   await prisma.userDataset.createMany({
     data: datasetIds.map((datasetId) => ({
@@ -31,6 +31,8 @@ export default defineEventHandler(async (event) => {
       datasetId: datasetId,
     })),
   });
+
+  await invalidateUserDatasetsCache(userId);
 
   return { message: "Datasets attached to user" };
 });
