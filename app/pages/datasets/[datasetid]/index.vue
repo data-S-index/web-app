@@ -20,8 +20,7 @@ const { data: dataset, error } = await useFetch(`/api/dataset/${datasetid}`, {
 if (error.value) {
   toast.add({
     title: "Error fetching dataset",
-    description: (error.value.data as { statusMessage?: string } | undefined)
-      ?.statusMessage,
+    description: error.value.statusMessage,
     icon: "material-symbols:error",
     color: "error",
   });

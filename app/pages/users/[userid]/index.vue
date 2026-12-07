@@ -43,7 +43,7 @@ const [
 if (error.value) {
   toast.add({
     title: "Error fetching datasets",
-    description: error.value.data?.statusMessage,
+    description: error.value.statusMessage,
     icon: "material-symbols:error",
     color: "error",
   });
@@ -52,7 +52,7 @@ if (error.value) {
 if (userProfileError.value) {
   toast.add({
     title: "Error fetching user profile",
-    description: userProfileError.value.data?.statusMessage,
+    description: userProfileError.value.statusMessage,
     icon: "material-symbols:error",
     color: "error",
   });

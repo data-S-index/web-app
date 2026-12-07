@@ -43,7 +43,7 @@ if (orgError.value || !org.value) {
     statusCode: notFound ? 404 : statusCode,
     statusMessage: notFound
       ? "Organization not found"
-      : orgError.value?.data?.statusMessage,
+      : orgError.value?.statusMessage,
     fatal: true,
   });
 }
@@ -53,7 +53,7 @@ const { data: orgData, error } = await useFetch(`/api/ao/${aoid}/datasets`);
 if (error.value) {
   toast.add({
     title: "Error fetching datasets",
-    description: error.value.data?.statusMessage,
+    description: error.value.statusMessage,
     icon: "material-symbols:error",
     color: "error",
   });

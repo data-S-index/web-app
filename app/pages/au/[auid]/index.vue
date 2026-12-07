@@ -43,7 +43,7 @@ if (authorError.value || !author.value) {
     statusCode: notFound ? 404 : statusCode,
     statusMessage: notFound
       ? "Author not found"
-      : authorError.value?.data?.statusMessage,
+      : authorError.value?.statusMessage,
     fatal: true,
   });
 }
@@ -53,7 +53,7 @@ const { data: authorData, error } = await useFetch(`/api/au/${auid}/datasets`);
 if (error.value) {
   toast.add({
     title: "Error fetching datasets",
-    description: error.value.data?.statusMessage,
+    description: error.value.statusMessage,
     icon: "material-symbols:error",
     color: "error",
   });
