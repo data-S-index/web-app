@@ -4,7 +4,7 @@ useSeoMeta({
   description: "Search for organizations by name.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Search Organizations",
   description: "Search for organizations by name.",
 });

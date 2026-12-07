@@ -5,7 +5,7 @@ useSeoMeta({
     "Embed Dataset Index or S-index widgets, or use our API to show metrics on your platform.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Integrations",
   description:
     "Embed Dataset Index or S-index widgets, or use our API to show metrics on your platform.",

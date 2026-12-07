@@ -7,7 +7,7 @@ useSeoMeta({
     "Status and progress of the background jobs behind Scholar Data.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Job Status",
   description:
     "Status and progress of the background jobs behind Scholar Data.",

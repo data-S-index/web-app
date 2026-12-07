@@ -38,8 +38,8 @@ useSchemaOrg([
   }),
 ]);
 
-defineOgImage("NuxtSeo.takumi", {
-  title: "",
+useScholarOgImage({
+  title: "Scholar Data",
   description:
     "Track your NIH S-index. Get credit for the data you share - clearly, fairly, and publicly. \n Winner of the NIH S-index Challenge to incentivize data sharing.",
 });

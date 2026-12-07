@@ -70,7 +70,7 @@ useSeoMeta({
   description: authorProfileDescription,
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: displayName,
   description: authorProfileDescription,
 });

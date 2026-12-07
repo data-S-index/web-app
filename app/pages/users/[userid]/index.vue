@@ -88,7 +88,7 @@ useSeoMeta({
   description: userProfileDescription,
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: fullName,
   description: userProfileDescription,
 });

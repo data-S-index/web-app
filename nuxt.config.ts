@@ -37,7 +37,6 @@ export default defineNuxtConfig({
     "dayjs-nuxt",
     "@nuxt/eslint",
     "@nuxt/image",
-    "nuxt-og-image",
     "nuxt-echarts",
     "@nuxtjs/robots",
     "@nuxtjs/sitemap",

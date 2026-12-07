@@ -4,7 +4,7 @@ useSeoMeta({
   description: "Search for researchers by name, identifiers, or affiliations.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Search Users",
   description: "Search for researchers by name, identifiers, or affiliations.",
 });

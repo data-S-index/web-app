@@ -4,7 +4,7 @@ useSeoMeta({
   description: "Live status and response times for Scholar Data services.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "System Status",
   description: "Live status and response times for Scholar Data services.",
 });

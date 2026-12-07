@@ -5,7 +5,7 @@ useSeoMeta({
     "Terms of Use governing access to and use of the Scholar Data platform.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Terms of Use",
   description:
     "Terms of Use governing access to and use of the Scholar Data platform.",

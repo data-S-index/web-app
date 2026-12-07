@@ -4,7 +4,7 @@ useSeoMeta({
   description: "Search for datasets by title, DOI, or keywords.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Search Datasets",
   description: "Search for datasets by title, DOI, or keywords.",
 });

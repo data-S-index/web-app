@@ -13,7 +13,7 @@ useSeoMeta({
   description: "Manage your Scholar Data profile and preferences.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Profile",
   description: "Manage your Scholar Data profile and preferences.",
 });

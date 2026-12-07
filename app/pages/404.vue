@@ -4,7 +4,7 @@ useSeoMeta({
   description: "The page you're looking for doesn't exist.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Page Not Found",
   description: "The page you're looking for doesn't exist.",
 });

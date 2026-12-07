@@ -4,7 +4,7 @@ useSeoMeta({
   description: "Platform statistics and metrics for Scholar Data.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Metrics",
   description: "Platform statistics and metrics for Scholar Data.",
 });

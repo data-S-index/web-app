@@ -29,7 +29,7 @@ useSeoMeta({
   description: "Sign in to Scholar Data to get credit for the data you share.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Login",
   description: "Sign in to Scholar Data to get credit for the data you share.",
 });

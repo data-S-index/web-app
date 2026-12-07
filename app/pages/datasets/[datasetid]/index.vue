@@ -119,7 +119,7 @@ useSeoMeta({
     "View this dataset's details and metrics on Scholar Data.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: ogTitle,
   description: ogDescription,
 });

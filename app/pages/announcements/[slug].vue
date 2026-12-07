@@ -24,7 +24,7 @@ useSeoMeta({
   description: post.value.description,
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: post.value.title,
   description: post.value.description,
 });

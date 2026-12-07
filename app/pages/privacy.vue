@@ -5,7 +5,7 @@ useSeoMeta({
     "Privacy Policy explaining how Scholar Data collects, uses, and protects your information.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Privacy Policy",
   description:
     "Privacy Policy explaining how Scholar Data collects, uses, and protects your information.",

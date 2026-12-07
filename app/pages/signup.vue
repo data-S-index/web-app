@@ -26,7 +26,7 @@ useSeoMeta({
   description: "Create your Scholar Data account and get credit for your data.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Sign Up",
   description: "Create your Scholar Data account and get credit for your data.",
 });

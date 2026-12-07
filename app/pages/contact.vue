@@ -5,7 +5,7 @@ useSeoMeta({
     "Contact Scholar Data with questions about the platform, your profile, or dataset metrics.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Contact Us",
   description:
     "Contact Scholar Data with questions about the platform, your profile, or dataset metrics.",

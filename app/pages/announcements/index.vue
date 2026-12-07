@@ -4,7 +4,7 @@ useSeoMeta({
   description: "News, press mentions, and updates from the Scholar Data team.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Announcements",
   description: "News, press mentions, and updates from the Scholar Data team.",
 });

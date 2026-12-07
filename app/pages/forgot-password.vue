@@ -11,7 +11,7 @@ useSeoMeta({
   description: "Reset your Scholar Data password.",
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: "Forgot Password",
   description: "Reset your Scholar Data password.",
 });

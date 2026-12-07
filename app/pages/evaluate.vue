@@ -31,7 +31,7 @@ useSeoMeta({
   description: datasetSeoDescription,
 });
 
-defineOgImage("NuxtSeo.takumi", {
+useScholarOgImage({
   title: datasetSeoTitle,
   description: datasetSeoDescription,
 });
