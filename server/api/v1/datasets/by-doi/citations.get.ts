@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
   // Normalize DOI (handles encoded values like %2F, full URLs, and case)
   const normalizedDoi = normalizeDoi(doiParam);
 
-  // PhysioNet and SPARC DOIs are exempt from rate limiting
+  // PhysioNet, SPARC and TCIA DOIs are exempt from rate limiting
   const doiSource = getDoiSource(normalizedDoi);
 
   if (doiSource === "other") {

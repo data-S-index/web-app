@@ -110,7 +110,7 @@ async function getPublisherForDoi(normalizedDoi: string): Promise<string> {
  * Track a v1 by-doi API request. Always sends a general event tagged with
  * the dataset's publisher and DOI prefix (so every repository using the API
  * can be broken down in Umami's event data), plus a dedicated event for
- * PhysioNet / SPARC DOIs so their volume can be counted directly.
+ * PhysioNet / SPARC / TCIA DOIs so their volume can be counted directly.
  */
 export function trackByDoiRequest(
   event: H3Event,
