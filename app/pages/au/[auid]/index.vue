@@ -34,12 +34,17 @@ const auid = (route.params.auid as string) ?? "";
 
 const { data: author, error: authorError } = await useFetch(`/api/au/${auid}`);
 
-if (authorError.value) {
-  toast.add({
-    title: "Error loading author",
-    description: authorError.value.data?.statusMessage,
-    icon: "material-symbols:error",
-    color: "error",
+// Missing or malformed ids render the 404 page instead of a placeholder profile
+if (authorError.value || !author.value) {
+  const statusCode = authorError.value?.statusCode;
+  const notFound = !statusCode || statusCode === 400 || statusCode === 404;
+
+  throw createError({
+    statusCode: notFound ? 404 : statusCode,
+    statusMessage: notFound
+      ? "Author not found"
+      : authorError.value?.data?.statusMessage,
+    fatal: true,
   });
 }
 

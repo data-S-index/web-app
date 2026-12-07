@@ -34,12 +34,17 @@ const aoid = (route.params.aoid as string) ?? "";
 
 const { data: org, error: orgError } = await useFetch(`/api/ao/${aoid}`);
 
-if (orgError.value) {
-  toast.add({
-    title: "Error loading organization",
-    description: orgError.value.data?.statusMessage,
-    icon: "material-symbols:error",
-    color: "error",
+// Missing or malformed ids render the 404 page instead of a placeholder profile
+if (orgError.value || !org.value) {
+  const statusCode = orgError.value?.statusCode;
+  const notFound = !statusCode || statusCode === 400 || statusCode === 404;
+
+  throw createError({
+    statusCode: notFound ? 404 : statusCode,
+    statusMessage: notFound
+      ? "Organization not found"
+      : orgError.value?.data?.statusMessage,
+    fatal: true,
   });
 }
 
