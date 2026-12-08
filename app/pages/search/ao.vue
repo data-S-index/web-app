@@ -279,7 +279,7 @@ const searchForOrganizations = async (
 
                 <div class="min-w-0 flex-1 space-y-1">
                   <h2
-                    class="text-lg font-semibold tracking-tight text-gray-900 dark:text-white"
+                    class="text-lg font-semibold text-gray-900 dark:text-white"
                   >
                     New here? Start exploring
                   </h2>
@@ -297,7 +297,7 @@ const searchForOrganizations = async (
 
             <div>
               <p
-                class="mb-3 text-sm font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                class="mb-3 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
               >
                 Popular organizations to explore
               </p>

@@ -172,7 +172,7 @@ const mentionsChartOption = computed<ECOption>(() => ({
     nameLocation: "middle",
     nameGap: 28,
     axisLabel: {
-      fontSize: 10,
+      fontSize: 11,
       interval: xAxisLabelInterval.value, // skip years when many to avoid crowding
       rotate: mentionsChartData.value.years.length > 5 ? 60 : 0,
     },

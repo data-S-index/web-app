@@ -175,7 +175,10 @@ const footerItems: NavigationMenuItem[] = [
 
     <UHeader>
       <template #title>
-        <NuxtLink to="/" class="flex text-2xl font-bold">
+        <NuxtLink
+          to="/"
+          class="font-display flex text-2xl font-bold tracking-tight"
+        >
           Scholar Data
         </NuxtLink>
       </template>

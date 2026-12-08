@@ -181,7 +181,7 @@ const reloadPage = () => {
 
                 <div class="flex items-center gap-2">
                   <div
-                    class="text-primary-600 dark:text-primary-400 text-3xl font-bold"
+                    class="stat-value text-primary-600 dark:text-primary-400 text-3xl font-bold"
                   >
                     {{
                       dataset.dindices.length > 0
@@ -204,7 +204,7 @@ const reloadPage = () => {
                 <p class="mb-2 text-sm font-medium">FAIR Score</p>
 
                 <div
-                  class="text-primary-600 dark:text-primary-400 text-3xl font-bold"
+                  class="stat-value text-primary-600 dark:text-primary-400 text-3xl font-bold"
                 >
                   {{ Math.round(dataset.fujiScore.score) }}%
                 </div>
@@ -217,7 +217,7 @@ const reloadPage = () => {
                 <p class="mb-2 text-sm font-medium">Citations</p>
 
                 <div
-                  class="text-primary-600 dark:text-primary-400 text-3xl font-bold"
+                  class="stat-value text-primary-600 dark:text-primary-400 text-3xl font-bold"
                 >
                   {{ dataset.citations.length.toLocaleString() }}
                 </div>
@@ -230,7 +230,7 @@ const reloadPage = () => {
                 <p class="mb-2 text-sm font-medium">Mentions</p>
 
                 <div
-                  class="text-primary-600 dark:text-primary-400 text-3xl font-bold"
+                  class="stat-value text-primary-600 dark:text-primary-400 text-3xl font-bold"
                 >
                   {{ dataset.mentions.length.toLocaleString() }}
                 </div>

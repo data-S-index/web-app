@@ -113,7 +113,7 @@ const dIndexChartOption = computed<ECOption>(() => ({
     nameLocation: "middle",
     nameGap: 28,
     axisLabel: {
-      fontSize: 10,
+      fontSize: 11,
       rotate: dIndexChartData.value.years.length > 5 ? 60 : 0,
     },
   },

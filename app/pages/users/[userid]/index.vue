@@ -418,7 +418,7 @@ const handleDatasetsAdded = () => {
               </div>
             </template>
 
-            <div class="text-3xl font-bold text-pink-600">
+            <div class="stat-value text-3xl font-bold text-pink-600">
               {{
                 sindex.toLocaleString(undefined, {
                   minimumFractionDigits: 1,
@@ -439,7 +439,7 @@ const handleDatasetsAdded = () => {
               </div>
             </template>
 
-            <div class="text-3xl font-bold text-pink-500">
+            <div class="stat-value text-3xl font-bold text-pink-500">
               {{
                 datasetCount
                   ? (sindex / datasetCount).toLocaleString(undefined, {
@@ -473,7 +473,7 @@ const handleDatasetsAdded = () => {
               </div>
             </template>
 
-            <div class="text-3xl font-bold text-pink-600">
+            <div class="stat-value text-3xl font-bold text-pink-600">
               {{ datasetCount.toLocaleString() }}
             </div>
 
@@ -500,7 +500,7 @@ const handleDatasetsAdded = () => {
               </div>
             </template>
 
-            <div class="text-3xl font-bold text-pink-500">
+            <div class="stat-value text-3xl font-bold text-pink-500">
               {{ averageFairScore.toFixed(1) }}%
             </div>
 
@@ -527,7 +527,7 @@ const handleDatasetsAdded = () => {
               </div>
             </template>
 
-            <div class="text-3xl font-bold text-pink-500">
+            <div class="stat-value text-3xl font-bold text-pink-500">
               {{ totalCitations.toLocaleString() }}
             </div>
 
@@ -554,7 +554,7 @@ const handleDatasetsAdded = () => {
               </div>
             </template>
 
-            <div class="text-3xl font-bold text-pink-600">
+            <div class="stat-value text-3xl font-bold text-pink-600">
               {{ totalMentions.toLocaleString() }}
             </div>
 

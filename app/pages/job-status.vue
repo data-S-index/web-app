@@ -198,9 +198,11 @@ onUnmounted(() => {
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <UCard :ui="{ body: 'text-center' }">
-        <p class="text-muted text-xs uppercase">Total datasets</p>
+        <p class="text-muted text-xs font-medium tracking-wider uppercase">
+          Total datasets
+        </p>
 
-        <p class="mt-1 text-2xl font-bold tabular-nums">
+        <p class="stat-value mt-1 text-2xl font-bold">
           {{ formatCount(counts.datasets) }}
         </p>
 
@@ -208,9 +210,11 @@ onUnmounted(() => {
       </UCard>
 
       <UCard :ui="{ body: 'text-center' }">
-        <p class="text-muted text-xs uppercase">FUJI jobs pending</p>
+        <p class="text-muted text-xs font-medium tracking-wider uppercase">
+          FUJI jobs pending
+        </p>
 
-        <p class="mt-1 text-2xl font-bold tabular-nums">
+        <p class="stat-value mt-1 text-2xl font-bold">
           {{ formatCount(jobStatus?.queues.fuji.pending) }}
         </p>
 
@@ -218,9 +222,11 @@ onUnmounted(() => {
       </UCard>
 
       <UCard :ui="{ body: 'text-center' }">
-        <p class="text-muted text-xs uppercase">FAIR scores, last 24 hours</p>
+        <p class="text-muted text-xs font-medium tracking-wider uppercase">
+          FAIR scores, last 24 hours
+        </p>
 
-        <p class="mt-1 text-2xl font-bold tabular-nums">
+        <p class="stat-value mt-1 text-2xl font-bold">
           {{ formatCount(jobStatus?.fuji.scoredLast24h) }}
         </p>
 

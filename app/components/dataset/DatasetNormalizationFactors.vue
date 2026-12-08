@@ -40,7 +40,7 @@ function num(key: string, altKey?: string) {
           <p class="mb-2 text-sm font-medium">FT</p>
 
           <div
-            class="text-primary-600 dark:text-primary-400 text-2xl font-bold"
+            class="stat-value text-primary-600 dark:text-primary-400 text-2xl font-bold"
           >
             {{ num("FT", "ft") }}
           </div>
@@ -50,7 +50,7 @@ function num(key: string, altKey?: string) {
           <p class="mb-2 text-sm font-medium">CTw</p>
 
           <div
-            class="text-primary-600 dark:text-primary-400 text-2xl font-bold"
+            class="stat-value text-primary-600 dark:text-primary-400 text-2xl font-bold"
           >
             {{ num("CTw", "ctw") }}
           </div>
@@ -60,7 +60,7 @@ function num(key: string, altKey?: string) {
           <p class="mb-2 text-sm font-medium">MTw</p>
 
           <div
-            class="text-primary-600 dark:text-primary-400 text-2xl font-bold"
+            class="stat-value text-primary-600 dark:text-primary-400 text-2xl font-bold"
           >
             {{ num("MTw", "mtw") }}
           </div>

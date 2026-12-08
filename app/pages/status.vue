@@ -143,9 +143,11 @@ onUnmounted(() => {
 
     <div v-if="statusData" class="grid grid-cols-2 gap-4 sm:grid-cols-3">
       <UCard :ui="{ body: 'text-center' }">
-        <p class="text-muted text-xs uppercase">Server response time</p>
+        <p class="text-muted text-xs font-medium tracking-wider uppercase">
+          Server response time
+        </p>
 
-        <p class="mt-1 text-2xl font-bold tabular-nums">
+        <p class="stat-value mt-1 text-2xl font-bold">
           {{ statusData.serverTimeMs }}ms
         </p>
 
@@ -153,9 +155,11 @@ onUnmounted(() => {
       </UCard>
 
       <UCard :ui="{ body: 'text-center' }">
-        <p class="text-muted text-xs uppercase">Full delay</p>
+        <p class="text-muted text-xs font-medium tracking-wider uppercase">
+          Full delay
+        </p>
 
-        <p class="mt-1 text-2xl font-bold tabular-nums">
+        <p class="stat-value mt-1 text-2xl font-bold">
           {{ roundTripMs !== null ? `${roundTripMs}ms` : "…" }}
         </p>
 
@@ -163,9 +167,11 @@ onUnmounted(() => {
       </UCard>
 
       <UCard :ui="{ body: 'text-center' }" class="col-span-2 sm:col-span-1">
-        <p class="text-muted text-xs uppercase">Random dataset lookup</p>
+        <p class="text-muted text-xs font-medium tracking-wider uppercase">
+          Random dataset lookup
+        </p>
 
-        <p class="mt-1 text-2xl font-bold tabular-nums">
+        <p class="stat-value mt-1 text-2xl font-bold">
           {{
             randomDatasetPending
               ? "…"

@@ -49,12 +49,38 @@ body {
   font-size-adjust: ex-height 0.545;
 }
 
-/* Characterful display face for headings; body copy stays in Figtree. */
-h1,
-h2,
-h3 {
+/*
+ * Display face for headings; body copy stays in Figtree. Kept in the base
+ * layer so Tailwind utilities (tracking-*, font-*) on a heading still win.
+ * Tracking tightens with heading level since larger text needs less spacing.
+ */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  h1 {
+    letter-spacing: -0.025em;
+  }
+
+  h2 {
+    letter-spacing: -0.02em;
+  }
+
+  h3 {
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Large numeric readouts (metric tiles, stat cards). */
+@utility stat-value {
   font-family: var(--font-display);
-  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
 pre {
