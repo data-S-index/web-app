@@ -42,7 +42,9 @@ const { data: announcements } = await useAsyncData("announcements-list", () =>
               {{ $dayjs(post.date).format("MMM") }}
             </span>
 
-            <span class="stat-value text-highlighted text-2xl font-bold">
+            <span
+              class="text-highlighted text-2xl leading-tight font-bold tabular-nums"
+            >
               {{ $dayjs(post.date).format("DD") }}
             </span>
 

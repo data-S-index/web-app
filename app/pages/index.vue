@@ -193,9 +193,7 @@ const actualProfilesDisplay = computed(() => {
       :links="links"
     >
       <template #title>
-        <h1
-          class="text-highlighted text-5xl leading-[1.05] font-bold text-pretty sm:text-7xl sm:tracking-[-0.035em]"
-        >
+        <h1 class="text-highlighted text-5xl font-bold text-pretty sm:text-7xl">
           Give your datasets <br />
           the credit they deserve.
         </h1>
@@ -286,7 +284,7 @@ const actualProfilesDisplay = computed(() => {
         >
           <div class="flex-1">
             <p
-              class="mb-1 text-xs font-semibold tracking-wider text-gray-400 uppercase dark:text-gray-500"
+              class="mb-1 text-xs font-semibold text-gray-400 uppercase dark:text-gray-500"
             >
               See it in action
             </p>
@@ -344,7 +342,7 @@ const actualProfilesDisplay = computed(() => {
                     class="h-10 w-10 text-pink-600"
                   />
 
-                  <div class="stat-value text-5xl font-bold text-pink-600">
+                  <div class="text-5xl font-bold text-pink-600">
                     {{ actualProfilesDisplay.toLocaleString() }}+
                   </div>
 
@@ -370,9 +368,7 @@ const actualProfilesDisplay = computed(() => {
                     class="h-10 w-10 text-pink-600"
                   />
 
-                  <div class="stat-value text-5xl font-bold text-pink-600">
-                    70M+
-                  </div>
+                  <div class="text-5xl font-bold text-pink-600">70M+</div>
 
                   <p class="text-lg font-semibold">Datasets Indexed</p>
 
@@ -401,9 +397,7 @@ const actualProfilesDisplay = computed(() => {
                       class="h-10 w-10 text-pink-600"
                     />
 
-                    <div class="stat-value text-5xl font-bold text-pink-600">
-                      NIH
-                    </div>
+                    <div class="text-5xl font-bold text-pink-600">NIH</div>
 
                     <p class="text-lg font-semibold">Challenge Winner</p>
 
@@ -423,9 +417,7 @@ const actualProfilesDisplay = computed(() => {
     <UPageSection :ui="{ container: '!pt-10' }">
       <template #description>
         <div class="mx-auto text-center">
-          <p
-            class="text-primary mb-4 text-xs font-semibold tracking-wider uppercase"
-          >
+          <p class="text-primary mb-4 text-xs font-semibold uppercase">
             Why it matters
           </p>
 
@@ -471,9 +463,7 @@ const actualProfilesDisplay = computed(() => {
     <UPageSection :ui="{ container: '!py-10' }">
       <template #body>
         <div class="mx-auto max-w-3xl text-center">
-          <p
-            class="text-primary mb-4 text-xs font-semibold tracking-wider uppercase"
-          >
+          <p class="text-primary mb-4 text-xs font-semibold uppercase">
             How the S-index works
           </p>
 
@@ -574,7 +564,7 @@ const actualProfilesDisplay = computed(() => {
       <template #body>
         <div class="mx-auto max-w-3xl">
           <p
-            class="text-primary mb-4 text-center text-xs font-semibold tracking-wider uppercase"
+            class="text-primary mb-4 text-center text-xs font-semibold uppercase"
           >
             Frequently asked questions
           </p>
@@ -591,9 +581,7 @@ const actualProfilesDisplay = computed(() => {
     <UPageSection :ui="{ container: '!pt-10 !pb-0' }">
       <template #body>
         <div class="mx-auto max-w-3xl text-center">
-          <p
-            class="text-primary mb-4 text-xs font-semibold tracking-wider uppercase"
-          >
+          <p class="text-primary mb-4 text-xs font-semibold uppercase">
             Built openly on trusted infrastructure
           </p>
 

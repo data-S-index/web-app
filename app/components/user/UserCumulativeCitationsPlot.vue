@@ -86,7 +86,7 @@ const citationsChartOption = computed<ECOption>(() => ({
     nameLocation: "middle",
     nameGap: 28,
     axisLabel: {
-      fontSize: 11,
+      fontSize: 10,
       interval: xAxisLabelInterval.value, // skip years when many to avoid crowding
     },
   },

@@ -265,7 +265,7 @@ const institutionPieChartOption = computed(() => ({
     left: "center",
     orient: "horizontal",
     textStyle: {
-      fontSize: 11,
+      fontSize: 10,
     },
   },
   series: [
@@ -332,7 +332,7 @@ const fieldPieChartOption = computed(() => ({
     left: "center",
     orient: "horizontal",
     textStyle: {
-      fontSize: 11,
+      fontSize: 10,
     },
   },
   series: [
@@ -399,7 +399,7 @@ const publisherPieChartOption = computed(() => ({
     left: "center",
     orient: "horizontal",
     textStyle: {
-      fontSize: 11,
+      fontSize: 10,
     },
   },
   series: [
@@ -466,7 +466,7 @@ const licensePieChartOption = computed(() => ({
     left: "center",
     orient: "horizontal",
     textStyle: {
-      fontSize: 11,
+      fontSize: 10,
     },
   },
   series: [
@@ -518,7 +518,7 @@ const licensePieChartOption = computed(() => ({
           <h3 class="text-lg font-semibold">{{ metric.name }}</h3>
         </template>
 
-        <div class="stat-value text-3xl font-bold text-pink-600">
+        <div class="text-3xl font-bold text-pink-600">
           {{
             typeof metric.value === "number"
               ? formatNumber(metric.value)
@@ -661,7 +661,7 @@ const licensePieChartOption = computed(() => ({
 
             <div
               v-if="source.value != null"
-              class="stat-value text-3xl font-bold text-pink-600"
+              class="text-3xl font-bold text-pink-600"
             >
               {{ formatNumber(source.value!) }}{{ source.suffix ?? "" }}
             </div>

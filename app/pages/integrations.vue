@@ -276,7 +276,9 @@ const sEmbedSnippet = computed(
               </div>
 
               <div>
-                <h2 class="text-lg font-semibold">Embed widget</h2>
+                <h2 class="text-lg font-semibold tracking-tight">
+                  Embed widget
+                </h2>
 
                 <p class="text-muted text-sm">
                   Drop a live metrics card into any page with an iframe.
@@ -361,7 +363,7 @@ const sEmbedSnippet = computed(
               </div>
 
               <div>
-                <h2 class="text-lg font-semibold">API</h2>
+                <h2 class="text-lg font-semibold tracking-tight">API</h2>
 
                 <p class="text-muted text-sm">
                   Fetch metrics as JSON or use badge endpoints for READMEs and
@@ -692,7 +694,9 @@ const sEmbedSnippet = computed(
               </div>
 
               <div>
-                <h2 class="text-lg font-semibold">Embed widget</h2>
+                <h2 class="text-lg font-semibold tracking-tight">
+                  Embed widget
+                </h2>
 
                 <p class="text-muted text-sm">
                   Drop a live S-index card into any page with an iframe.
@@ -779,7 +783,7 @@ const sEmbedSnippet = computed(
               </div>
 
               <div>
-                <h2 class="text-lg font-semibold">API</h2>
+                <h2 class="text-lg font-semibold tracking-tight">API</h2>
 
                 <p class="text-muted text-sm">
                   Fetch S-index metrics as JSON or use badge endpoints for

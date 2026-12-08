@@ -1,14 +1,6 @@
 <script setup lang="ts">
 const colorMode = useColorMode();
 
-// ECharts draws on canvas and ignores CSS fonts, so give every chart the app's
-// body font explicitly. Keep in sync with --font-sans in assets/css/main.css.
-provide(THEME_KEY, {
-  textStyle: {
-    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif",
-  },
-});
-
 useHead({
   htmlAttrs: {
     lang: "en",

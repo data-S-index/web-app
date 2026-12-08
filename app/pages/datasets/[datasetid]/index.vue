@@ -212,7 +212,7 @@ const copyDoi = async () => {
       </div>
 
       <div class="flex flex-col gap-3">
-        <h1 class="text-4xl font-bold">Dataset Not Found</h1>
+        <h1 class="text-4xl font-bold tracking-tight">Dataset Not Found</h1>
       </div>
 
       <div class="flex flex-wrap justify-center gap-3">
@@ -382,7 +382,7 @@ const copyDoi = async () => {
 
                     <div
                       v-if="hasDIndex"
-                      class="stat-value text-primary-600 dark:text-primary-400 text-3xl font-bold"
+                      class="text-primary-600 dark:text-primary-400 text-3xl font-bold"
                     >
                       {{
                         dataset.dindices[
@@ -412,7 +412,7 @@ const copyDoi = async () => {
 
                     <div
                       v-if="hasFujiScore"
-                      class="stat-value text-primary-600 dark:text-primary-400 text-3xl font-bold"
+                      class="text-primary-600 dark:text-primary-400 text-3xl font-bold"
                     >
                       {{ Math.round(dataset.fujiScore!.score!) }}%
                     </div>
@@ -434,7 +434,7 @@ const copyDoi = async () => {
                     <p class="mb-2 text-sm font-medium">Citations</p>
 
                     <div
-                      class="stat-value text-primary-600 dark:text-primary-400 text-3xl font-bold"
+                      class="text-primary-600 dark:text-primary-400 text-3xl font-bold"
                     >
                       {{ dataset._count.citations.toLocaleString() }}
                     </div>
@@ -444,7 +444,7 @@ const copyDoi = async () => {
                     <p class="mb-2 text-sm font-medium">Mentions</p>
 
                     <div
-                      class="stat-value text-primary-600 dark:text-primary-400 text-3xl font-bold"
+                      class="text-primary-600 dark:text-primary-400 text-3xl font-bold"
                     >
                       {{ dataset._count.mentions.toLocaleString() }}
                     </div>

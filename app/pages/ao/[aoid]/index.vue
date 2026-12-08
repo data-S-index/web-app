@@ -352,7 +352,7 @@ const cumulativeMentions = computed(() => {
               <h3 class="text-lg font-semibold">Current S-Index</h3>
             </template>
 
-            <div class="stat-value text-3xl font-bold text-pink-600">
+            <div class="text-3xl font-bold text-pink-600">
               {{
                 sindex.toLocaleString(undefined, {
                   minimumFractionDigits: 1,
@@ -371,7 +371,7 @@ const cumulativeMentions = computed(() => {
               </h3>
             </template>
 
-            <div class="stat-value text-3xl font-bold text-pink-500">
+            <div class="text-3xl font-bold text-pink-500">
               {{
                 datasetCount
                   ? (sindex / datasetCount).toLocaleString(undefined, {
@@ -390,7 +390,7 @@ const cumulativeMentions = computed(() => {
               <h3 class="text-lg font-semibold">Total Datasets</h3>
             </template>
 
-            <div class="stat-value text-3xl font-bold text-pink-600">
+            <div class="text-3xl font-bold text-pink-600">
               {{ datasetCount.toLocaleString() }}
             </div>
 
@@ -402,7 +402,7 @@ const cumulativeMentions = computed(() => {
               <h3 class="text-lg font-semibold">Average FAIR Score</h3>
             </template>
 
-            <div class="stat-value text-3xl font-bold text-pink-500">
+            <div class="text-3xl font-bold text-pink-500">
               {{ averageFairScore.toFixed(1) }}%
             </div>
 
@@ -414,7 +414,7 @@ const cumulativeMentions = computed(() => {
               <h3 class="text-lg font-semibold">Total Citations</h3>
             </template>
 
-            <div class="stat-value text-3xl font-bold text-pink-500">
+            <div class="text-3xl font-bold text-pink-500">
               {{ totalCitations.toLocaleString() }}
             </div>
 
@@ -428,7 +428,7 @@ const cumulativeMentions = computed(() => {
               <h3 class="text-lg font-semibold">Total Mentions</h3>
             </template>
 
-            <div class="stat-value text-3xl font-bold text-pink-600">
+            <div class="text-3xl font-bold text-pink-600">
               {{ totalMentions.toLocaleString() }}
             </div>
 
