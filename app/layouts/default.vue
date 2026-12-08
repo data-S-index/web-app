@@ -171,7 +171,15 @@ const footerItems: NavigationMenuItem[] = [
 
 <template>
   <div class="relative">
-    <UiAuroraBackground class="absolute inset-0 -z-10 h-full" />
+    <!-- Home: the animated citation network; everywhere else: a static backdrop -->
+    <UiCitationNetwork
+      v-if="route.path === '/'"
+      class="absolute inset-x-0 top-0 -z-10 h-[110vh] [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+      :max-opacity="1.15"
+      :pulse-interval="0.7"
+    />
+
+    <UiColorBackdrop v-else class="absolute inset-0 -z-10 h-full" />
 
     <UHeader>
       <template #title>
