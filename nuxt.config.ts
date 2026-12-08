@@ -74,13 +74,6 @@ export default defineNuxtConfig({
       "LegendComponent",
     ],
   },
-  fonts: {
-    families: [
-      { name: "Figtree", provider: "google", weights: ["300 800"] },
-      { name: "Geist", provider: "google", weights: ["400 800"] },
-      { name: "JetBrains Mono", provider: "google", weights: ["400 600"] },
-    ],
-  },
   image: {
     // Options
   },

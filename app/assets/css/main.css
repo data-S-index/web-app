@@ -3,9 +3,7 @@
 @plugin "@tailwindcss/typography";
 
 @theme {
-  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Geist", "Figtree", ui-sans-serif, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Inter", sans-serif;
 
   --auth-color-primary-400: 56 189 248;
   --auth-color-primary-500: 14 165 233;
@@ -45,16 +43,6 @@
 
 body {
   @apply text-base;
-  /* Figtree has a smaller x-height than Inter; normalize so text sizes read the same. */
-  font-size-adjust: ex-height 0.545;
-}
-
-/* Characterful display face for headings; body copy stays in Figtree. */
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  letter-spacing: -0.015em;
 }
 
 pre {
