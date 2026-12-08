@@ -315,6 +315,15 @@ const sEmbedSnippet = computed(
                   >).
                 </p>
 
+                <ProseTip>
+                  <p>
+                    The card is light by default. Add
+                    <ProseCode>&amp;theme=dark</ProseCode> for a dark card, or
+                    <ProseCode>&amp;theme=auto</ProseCode> to follow the
+                    visitor's system setting.
+                  </p>
+                </ProseTip>
+
                 <div
                   class="rounded-xl border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/60"
                 >
@@ -728,6 +737,15 @@ const sEmbedSnippet = computed(
                   >
                   as a query parameter.
                 </p>
+
+                <ProseTip>
+                  <p>
+                    The card is light by default. Add
+                    <ProseCode>&amp;theme=dark</ProseCode> for a dark card, or
+                    <ProseCode>&amp;theme=auto</ProseCode> to follow the
+                    visitor's system setting.
+                  </p>
+                </ProseTip>
 
                 <div
                   class="rounded-xl border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/60"

@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import { useColorMode } from "@vueuse/core";
 import type { ButtonProps } from "@nuxt/ui";
-
-// Force light mode
-useColorMode().value = "light";
 
 useSeoMeta({
   title: "Scholar Data - NIH S-Index for Data Sharing Impact",
@@ -133,8 +129,6 @@ const features = ref([
     ],
   },
 ]);
-
-const isDark = computed(() => useColorMode().value === "dark");
 
 const platforms = [
   {
@@ -658,7 +652,7 @@ const actualProfilesDisplay = computed(() => {
               class="flex w-full flex-col"
             >
               <CardSpotlight
-                :gradient-color="isDark ? '#4ade80' : '#86efac'"
+                :gradient-color="'#86efac'"
                 slot-class="flex size-full flex-col justify-between p-5 gap-3"
               >
                 <div class="flex flex-col gap-3">

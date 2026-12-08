@@ -207,8 +207,6 @@ const footerItems: NavigationMenuItem[] = [
           />
         </UTooltip>
 
-        <UColorModeButton />
-
         <AuthState v-slot="{ loggedIn }">
           <div
             v-if="loggedIn"
@@ -292,11 +290,6 @@ const footerItems: NavigationMenuItem[] = [
 
       <template #right>
         <p class="text-muted text-sm">Made with ♥ by the S-Index Team</p>
-
-        <!-- The mobile header already has a color mode toggle. -->
-        <USeparator orientation="vertical" class="hidden h-4 lg:block" />
-
-        <UColorModeButton class="hidden lg:inline-flex" />
       </template>
     </UFooter>
   </div>

@@ -3,28 +3,7 @@ definePageMeta({
   layout: false,
 });
 
-// Force light mode for embed (e.g. iframes)
-const colorMode = useColorMode();
-colorMode.preference = "light";
-
-useHead({
-  htmlAttrs: { class: "embed-iframe light" },
-  bodyAttrs: { class: "embed-iframe" },
-  style: [
-    {
-      textContent: `
-        html.embed-iframe, body.embed-iframe {
-          margin: 0;
-          padding: 0;
-          overflow: hidden;
-        }
-        html.embed-iframe {
-          color-scheme: light;
-        }
-      `,
-    },
-  ],
-});
+useEmbedTheme();
 
 const route = useRoute();
 const config = useRuntimeConfig().public;
@@ -56,17 +35,17 @@ const profileUrl = computed(() => {
 
 <template>
   <div
-    class="flex min-h-[200px] w-full flex-col items-center justify-center p-0 text-sm"
+    class="flex min-h-[200px] w-full flex-col items-center justify-center p-1 text-sm"
   >
     <!-- No ID provided -->
     <UCard
       v-if="status === 'pending' && !userId"
-      variant="subtle"
-      :ui="{ root: 'max-w-[280px]' }"
+      variant="outline"
+      :ui="{ root: 'max-w-[280px] bg-default shadow-sm' }"
     >
-      <p class="text-xs text-gray-500">
+      <p class="text-muted text-xs">
         Add
-        <code class="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[11px]">
+        <code class="bg-elevated rounded px-1.5 py-0.5 font-mono text-[11px]">
           ?id=YOUR_PROFILE_ID
         </code>
         to the URL
@@ -76,7 +55,7 @@ const profileUrl = computed(() => {
     <!-- Loading skeleton -->
     <UCard
       v-else-if="status === 'pending'"
-      :ui="{ root: 'max-w-[280px] min-h-[200px]' }"
+      :ui="{ root: 'max-w-[280px] min-h-[200px] bg-default shadow-sm' }"
     >
       <div class="grid grid-cols-2 gap-x-4 gap-y-2.5">
         <USkeleton class="h-5 w-full" />
@@ -92,10 +71,10 @@ const profileUrl = computed(() => {
     <!-- Error -->
     <UCard
       v-else-if="error || !data"
-      variant="subtle"
-      :ui="{ root: 'max-w-[280px]' }"
+      variant="outline"
+      :ui="{ root: 'max-w-[280px] bg-default shadow-sm' }"
     >
-      <p class="text-xs text-gray-500">
+      <p class="text-muted text-xs">
         {{ !userId ? "Profile ID is required" : "Researcher not found" }}
       </p>
     </UCard>
@@ -103,39 +82,39 @@ const profileUrl = computed(() => {
     <!-- Success: metrics card -->
     <UCard
       v-else
-      :ui="{ root: 'max-w-[280px] w-full' }"
-      variant="soft"
+      :ui="{ root: 'max-w-[280px] w-full bg-default shadow-sm' }"
+      variant="outline"
       :title="data.researcherName || 'Researcher Profile'"
     >
       <div>
         <div class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-center">
           <div class="flex flex-col items-center gap-0.5">
             <span
-              class="text-[10px] font-medium tracking-wide text-gray-500 uppercase"
+              class="text-muted text-[10px] font-medium tracking-wide uppercase"
             >
               S-Index
             </span>
 
-            <span class="text-base font-semibold text-emerald-700">
+            <span class="text-base font-semibold text-(--embed-accent)">
               {{ sIndex != null ? sIndex : "-" }}
             </span>
           </div>
 
           <div class="flex flex-col items-center gap-0.5">
             <span
-              class="text-[10px] font-medium tracking-wide text-gray-500 uppercase"
+              class="text-muted text-[10px] font-medium tracking-wide uppercase"
             >
               Datasets
             </span>
 
-            <span class="text-base font-semibold text-emerald-700">
+            <span class="text-base font-semibold text-(--embed-accent)">
               {{ datasetCount != null ? datasetCount.toLocaleString() : "-" }}
             </span>
           </div>
 
           <div class="flex flex-col items-center gap-0.5">
             <span
-              class="text-[10px] font-medium tracking-wide text-gray-500 uppercase"
+              class="text-muted text-[10px] font-medium tracking-wide uppercase"
             >
               Citations
             </span>
@@ -143,8 +122,8 @@ const profileUrl = computed(() => {
             <span
               class="text-base font-semibold"
               :class="{
-                'text-emerald-700': totalCitations,
-                'text-gray-500': !totalCitations,
+                'text-(--embed-accent)': totalCitations,
+                'text-muted': !totalCitations,
               }"
             >
               {{ (totalCitations ?? 0).toLocaleString() }}
@@ -153,7 +132,7 @@ const profileUrl = computed(() => {
 
           <div class="flex flex-col items-center gap-0.5">
             <span
-              class="text-[10px] font-medium tracking-wide text-gray-500 uppercase"
+              class="text-muted text-[10px] font-medium tracking-wide uppercase"
             >
               Mentions
             </span>
@@ -161,8 +140,8 @@ const profileUrl = computed(() => {
             <span
               class="text-base font-semibold"
               :class="{
-                'text-emerald-700': totalMentions,
-                'text-gray-500': !totalMentions,
+                'text-(--embed-accent)': totalMentions,
+                'text-muted': !totalMentions,
               }"
             >
               {{ (totalMentions ?? 0).toLocaleString() }}
@@ -177,7 +156,7 @@ const profileUrl = computed(() => {
             :href="profileUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 no-underline hover:text-emerald-700 hover:underline"
+            class="inline-flex items-center gap-1 text-xs font-medium text-(--embed-accent) no-underline hover:underline"
           >
             View profile on Scholar Data
             <UIcon name="i-heroicons-arrow-right" />

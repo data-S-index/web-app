@@ -1,6 +1,4 @@
 <script setup lang="ts">
-const colorMode = useColorMode();
-
 useHead({
   htmlAttrs: {
     lang: "en",
@@ -22,7 +20,7 @@ useHead({
     { name: "apple-mobile-web-app-title", content: "Scholar Data" },
     {
       name: "theme-color",
-      content: colorMode.value === "dark" ? "#111827" : "white",
+      content: "white",
       key: "theme-color",
     },
   ],
