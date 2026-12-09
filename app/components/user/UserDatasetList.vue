@@ -222,10 +222,24 @@ const onRemove = (datasetId: number) => {
             />
 
             <UTooltip
-              text="This score is calculated using the F-UJI automated FAIR data assessment tool"
+              :text="
+                isFujiScoreLikelyPartial(
+                  item.dataset.identifier,
+                  item.dataset.fujiScore?.score,
+                )
+                  ? FUJI_PARTIAL_SCORE_NOTE
+                  : 'This score is calculated using the F-UJI automated FAIR data assessment tool'
+              "
             >
               <UBadge
-                color="neutral"
+                :color="
+                  isFujiScoreLikelyPartial(
+                    item.dataset.identifier,
+                    item.dataset.fujiScore?.score,
+                  )
+                    ? 'warning'
+                    : 'neutral'
+                "
                 size="sm"
                 class="cursor-help"
                 :label="

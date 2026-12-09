@@ -203,10 +203,28 @@ const reloadPage = () => {
               >
                 <p class="mb-2 text-sm font-medium">FAIR Score</p>
 
-                <div
-                  class="text-primary-600 dark:text-primary-400 text-3xl font-bold"
-                >
-                  {{ Math.round(dataset.fujiScore.score) }}%
+                <div class="flex items-center gap-1">
+                  <div
+                    class="text-primary-600 dark:text-primary-400 text-3xl font-bold"
+                  >
+                    {{ Math.round(dataset.fujiScore.score) }}%
+                  </div>
+
+                  <UTooltip
+                    v-if="
+                      isFujiScoreLikelyPartial(
+                        dataset.identifier,
+                        dataset.fujiScore.score,
+                      )
+                    "
+                    :text="FUJI_PARTIAL_SCORE_NOTE"
+                  >
+                    <UIcon
+                      name="i-heroicons-exclamation-triangle-20-solid"
+                      class="size-5 cursor-help text-amber-500"
+                      aria-label="Partial FAIR score"
+                    />
+                  </UTooltip>
                 </div>
               </div>
 
