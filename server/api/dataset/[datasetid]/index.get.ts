@@ -84,17 +84,21 @@ async function fetchDataset(datasetId: number) {
 
 export default defineEventHandler(async (event) => {
   const { datasetid } = event.context.params as { datasetid: string };
+  const datasetId = parseDatasetId(datasetid);
 
-  const datasetId = Number.parseInt(datasetid, 10);
-
-  if (!Number.isInteger(datasetId) || datasetId <= 0) {
+  if (datasetId === null) {
     throw createError({
       statusCode: 400,
       statusMessage: "Invalid dataset id",
     });
   }
 
-  const dataset = await fetchDataset(datasetId);
+  // Only the shared dataset data is cached; isClaimedByUser below is per user.
+  const { value: dataset, hit } = await withDatasetCache(
+    getDatasetCacheKey(datasetId),
+    () => fetchDataset(datasetId),
+  );
+  setHeader(event, "X-Cache", hit ? "HIT" : "MISS");
 
   if (!dataset) {
     throw createError({

@@ -67,6 +67,9 @@ export default defineEventHandler(async (event) => {
     update: {},
   });
 
+  await invalidateDatasetCache(datasetId);
+  await invalidateUserDatasetsCacheForDataset(datasetId);
+
   return {
     datasetId,
     score,

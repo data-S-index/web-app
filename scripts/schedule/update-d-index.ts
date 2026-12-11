@@ -1,5 +1,6 @@
 import { PrismaClient } from "../../shared/generated/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import Redis from "ioredis";
 import "dotenv/config";
 import { notifyRunFailure, notifyRunResult } from "./notify-discord";
 
@@ -7,6 +8,34 @@ const JOB_NAME = "D-index update";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
+
+// Used only to clear the web app's cached dataset detail after a d-index update.
+// Give up instead of retrying forever, so a Redis outage can't stall the run.
+const redis = new Redis({
+  host: process.env.REDIS_HOST || "localhost",
+  port: Number(process.env.REDIS_PORT) || 6379,
+  lazyConnect: true,
+  maxRetriesPerRequest: 1,
+  retryStrategy: () => null,
+});
+redis.on("error", () => {});
+
+// Clears the dataset detail and the dataset list of every user who claimed it.
+// Keys match getDatasetCacheKey in server/utils/datasetCache.ts and
+// getUserDatasetsCacheKey in server/utils/userDatasetsCache.ts.
+async function invalidateDatasetCache(
+  datasetId: number,
+  userIds: string[],
+): Promise<void> {
+  try {
+    await redis.del(
+      `dataset:index:${datasetId}`,
+      ...userIds.map((userId) => `users:datasets:${userId}`),
+    );
+  } catch (error) {
+    console.warn(`Failed to clear dataset cache for ${datasetId}:`, error);
+  }
+}
 
 const FT_DEFAULT = 13.46;
 const CTw_DEFAULT = 1.0;
@@ -117,6 +146,7 @@ async function processDataset(datasetId: number): Promise<void> {
       automatedOrganizationDatasets: {
         select: { automatedOrganizationId: true },
       },
+      datasetClaims: { select: { userId: true } },
     },
   });
 
@@ -183,6 +213,11 @@ async function processDataset(datasetId: number): Promise<void> {
       }),
     ],
     { timeout: 60000 },
+  );
+
+  await invalidateDatasetCache(
+    datasetId,
+    dataset.datasetClaims.map((r) => r.userId),
   );
 
   console.log(
@@ -271,4 +306,7 @@ main()
     await notifyRunFailure(JOB_NAME, err);
     process.exit(1);
   })
-  .finally(() => prisma.$disconnect());
+  .finally(async () => {
+    redis.disconnect();
+    await prisma.$disconnect();
+  });

@@ -54,6 +54,14 @@ export default defineNuxtConfig({
     },
   },
   eslint: {},
+  // Prefetch route chunks when a link scrolls into view and also on hover/focus.
+  experimental: {
+    defaults: {
+      nuxtLink: {
+        prefetchOn: { visibility: true, interaction: true },
+      },
+    },
+  },
   // Light mode only: turns off @nuxtjs/color-mode so no `dark` class is ever applied.
   ui: {
     colorMode: false,
