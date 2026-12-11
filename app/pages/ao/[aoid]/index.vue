@@ -80,6 +80,17 @@ useScholarOgImage({
   description: organizationProfileDescription,
 });
 
+useSchemaOrg([
+  defineWebPage({
+    "@type": "ProfilePage",
+    mainEntity: {
+      "@type": "Organization",
+      name: displayName.value,
+      logo: avatarUrl.value,
+    },
+  }),
+]);
+
 const response = computed(
   () => (orgData.value as OrgDatasetsResponse | null) ?? null,
 );

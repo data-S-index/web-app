@@ -92,6 +92,19 @@ export default defineNuxtConfig({
   site: {
     url: process.env.NUXT_SITE_URL,
     name: "Scholar Data",
+    description:
+      "Get credit for the data you share - clearly, fairly, and publicly.",
+    defaultLocale: "en",
+  },
+  schemaOrg: {
+    identity: {
+      type: "Organization",
+      name: "Scholar Data",
+      description:
+        "Scholar Data measures, improves, and showcases the impact of shared research datasets through the NIH S-index.",
+      logo: "/apple-touch-icon.png",
+      award: "Winner, NIH Data Sharing S-index Challenge",
+    },
   },
   linkChecker: {
     failOnError: true,

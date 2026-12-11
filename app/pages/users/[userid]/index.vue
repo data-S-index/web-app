@@ -93,6 +93,30 @@ useScholarOgImage({
   description: userProfileDescription,
 });
 
+// Anonymous users opted out of being identified, so skip their structured data.
+if (userProfile.value && !userProfile.value.anonymous) {
+  const profile = userProfile.value;
+
+  useSchemaOrg([
+    defineWebPage({
+      "@type": "ProfilePage",
+      mainEntity: definePerson({
+        name: fullName.value,
+        image: avatarUrl.value,
+        affiliation: profile.affiliation
+          ? { "@type": "Organization", name: profile.affiliation }
+          : undefined,
+        sameAs: nonEmpty(
+          [
+            profile.orcid ? `https://orcid.org/${profile.orcid}` : null,
+            profile.homePage || null,
+          ].filter((value): value is string => Boolean(value)),
+        ),
+      }),
+    }),
+  ]);
+}
+
 const removeDataset = async (datasetId: number) => {
   try {
     await $fetch("/api/user/datasets/", {

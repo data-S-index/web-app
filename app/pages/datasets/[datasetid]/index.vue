@@ -123,6 +123,49 @@ useScholarOgImage({
   description: ogDescription,
 });
 
+if (dataset.value) {
+  const d = dataset.value;
+
+  useSchemaOrg([
+    defineWebPage({ "@type": "ItemPage" }),
+    defineDataset({
+      name: d.title,
+      // Google requires a description of at least 50 characters.
+      description:
+        d.description && d.description.length >= 50
+          ? d.description
+          : `${d.title}. View this dataset's details and metrics on Scholar Data.`,
+      identifier:
+        d.identifierType === "doi"
+          ? `https://doi.org/${d.identifier}`
+          : d.identifier,
+      sameAs: datasetUrl.value || undefined,
+      keywords: nonEmpty(d.subjects),
+      version: d.version || undefined,
+      datePublished: d.publishedAt,
+      dateModified: d.updated,
+      license: nonEmpty(
+        d.datasetRights
+          ?.map((right) => right.uri || right.name)
+          .filter((value): value is string => Boolean(value)),
+      ),
+      publisher: d.publisher
+        ? { "@type": "Organization", name: d.publisher }
+        : undefined,
+      creator: d.datasetAuthors
+        ?.filter((author) => author.name)
+        .map((author) => ({
+          "@type":
+            author.nameType === "Organizational" ? "Organization" : "Person",
+          name: author.name,
+          sameAs: nonEmpty(
+            author.nameIdentifiers?.filter((id) => id.startsWith("http")),
+          ),
+        })),
+    }),
+  ]);
+}
+
 const getAuthorTooltipText = (author: Author): string => {
   const parts: string[] = [];
   const affiliations = author.affiliations || [];

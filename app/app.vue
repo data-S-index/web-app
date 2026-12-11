@@ -52,17 +52,8 @@ useSeoMeta({
     "Get credit for the data you share - clearly, fairly, and publicly.",
 });
 
-useSchemaOrg([
-  defineWebSite({
-    name: "Scholar Data",
-  }),
-  defineOrganization({
-    name: "Scholar Data",
-    description:
-      "Scholar Data measures, improves, and showcases the impact of shared research datasets through the NIH S-index.",
-    award: "Winner, NIH Data Sharing S-index Challenge",
-  }),
-]);
+// WebSite, WebPage and the Organization identity are added automatically from
+// the `site` and `schemaOrg.identity` config in nuxt.config.ts.
 </script>
 
 <template>

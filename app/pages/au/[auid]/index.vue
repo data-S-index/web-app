@@ -80,6 +80,27 @@ useScholarOgImage({
   description: authorProfileDescription,
 });
 
+// The API's cached branch returns JSON.parse output (any), so type these here.
+const authorAffiliations: string[] = author.value?.affiliations ?? [];
+const authorIdentifiers: string[] = author.value?.nameIdentifiers ?? [];
+
+useSchemaOrg([
+  defineWebPage({
+    "@type": "ProfilePage",
+    mainEntity: definePerson({
+      name: String(displayName.value),
+      image: avatarUrl.value,
+      affiliation: nonEmpty(
+        authorAffiliations.map((name) => ({
+          "@type": "Organization" as const,
+          name,
+        })),
+      ),
+      sameAs: nonEmpty(authorIdentifiers.filter((id) => id.startsWith("http"))),
+    }),
+  }),
+]);
+
 const response = computed(
   () => (authorData.value as AuthorDatasetsResponse | null) ?? null,
 );
