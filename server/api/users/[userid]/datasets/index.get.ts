@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
 
   // Owners always get fresh data (the result is still written to the cache
   // below); everyone else, including logged-out visitors, can be served from it
-  const session = await getUserSession(event);
+  const session = await getCurrentUserSession(event);
   const isOwner = session.user?.id === userId;
 
   if (!isOwner) {

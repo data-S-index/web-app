@@ -15,10 +15,17 @@ export function isLoginDisabled(login: string) {
  */
 export async function createUserSession(
   event: H3Event,
-  user: Pick<User, "admin" | "familyName" | "givenName" | "id" | "login">,
+  user: Pick<
+    User,
+    "admin" | "familyName" | "givenName" | "id" | "login" | "password"
+  >,
 ) {
   await replaceUserSession(event, {
     loggedInAt: new Date(),
+    // Never sent to the browser
+    secure: {
+      passwordFingerprint: await getPasswordFingerprint(user.password),
+    },
     user: {
       id: user.id,
       login: user.login,

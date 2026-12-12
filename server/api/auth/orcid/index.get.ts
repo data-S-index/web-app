@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
 
     if (!config) return sendOutcome(event, intent, "unavailable");
 
-    const { user } = await getUserSession(event);
+    const { user } = await getCurrentUserSession(event);
 
     if (intent === "link" && !user) return sendRedirect(event, "/login");
     if (intent === "signin" && user) {
@@ -131,7 +131,7 @@ async function completeOrcidSignIn(
 }
 
 async function linkOrcid(event: H3Event, flow: OrcidFlow, orcid: string) {
-  const { user } = await getUserSession(event);
+  const { user } = await getCurrentUserSession(event);
 
   await clearOrcidFlow(event);
 

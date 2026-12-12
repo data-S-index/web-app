@@ -1,5 +1,5 @@
 export default defineEventHandler(async (event) => {
-  const session = await requireUserSession(event);
+  const session = await requireCurrentUserSession(event);
 
   const { user } = session;
   const userId = user.id;

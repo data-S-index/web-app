@@ -20,7 +20,7 @@ const loginSchema = z.object({
 });
 
 export default defineEventHandler(async (event) => {
-  const session = await getUserSession(event);
+  const session = await getCurrentUserSession(event);
 
   if ("user" in session) {
     const userId = session.user?.id;

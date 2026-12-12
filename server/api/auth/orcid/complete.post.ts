@@ -41,7 +41,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const { orcid } = flow;
-  const session = await getUserSession(event);
+  const session = await getCurrentUserSession(event);
 
   if (session.user) {
     throw createError({

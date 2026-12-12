@@ -3,7 +3,7 @@
  * password, which would have no way left to sign in.
  */
 export default defineEventHandler(async (event) => {
-  const session = await requireUserSession(event);
+  const session = await requireCurrentUserSession(event);
 
   const user = await prisma.user.findUnique({
     select: { password: true },

@@ -7,7 +7,7 @@ const schema = z.object({
 });
 
 export default defineEventHandler(async (event) => {
-  const session = await requireUserSession(event);
+  const session = await requireCurrentUserSession(event);
   const userId = session.user.id;
 
   const body = await readValidatedBody(event, (b) => schema.safeParse(b));
@@ -48,10 +48,13 @@ export default defineEventHandler(async (event) => {
 
   const hashed = await hash(body.data.newPassword, 10);
 
-  await prisma.user.update({
+  const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: { password: hashed },
   });
+
+  // Changing the password ends every session, so start a new one here
+  await createUserSession(event, updatedUser);
 
   return { success: true };
 });
