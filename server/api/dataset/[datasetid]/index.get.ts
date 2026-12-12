@@ -103,7 +103,7 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const session = await getUserSession(event);
+  const session = await getCurrentUserSession(event);
   const userId = session.user?.id;
 
   const isClaimedByUser = userId

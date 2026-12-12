@@ -34,6 +34,9 @@ useScholarOgImage({
   description: "Sign in to Scholar Data to get credit for the data you share.",
 });
 
+// Set by /api/auth/orcid when ORCID sign-in doesn't work out
+const orcidNotice = computed(() => orcidOutcomeNotice(route.query.orcid));
+
 const toast = useToast();
 const loading = ref(false);
 
@@ -119,6 +122,18 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           </NuxtLink>
         </p>
       </div>
+
+      <UAlert
+        v-if="orcidNotice"
+        class="mt-6"
+        variant="subtle"
+        icon="i-heroicons-exclamation-circle"
+        :color="orcidNotice.color"
+        :title="orcidNotice.title"
+        :description="orcidNotice.description"
+      />
+
+      <AppOrcidButton label="Sign in with ORCID" />
 
       <UForm
         :schema="schema"

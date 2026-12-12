@@ -14,15 +14,13 @@ const LOGIN_IDENTIFIER_RATE_LIMIT = {
   keyPrefix: "auth:login:identifier",
 };
 
-const PROD_DISABLED_LOGINS = new Set(["lonesomevermouth"]);
-
 const loginSchema = z.object({
   login: z.string().trim().min(3, "Must be at least 3 characters"),
   password: z.string().trim().min(8),
 });
 
 export default defineEventHandler(async (event) => {
-  const session = await getUserSession(event);
+  const session = await getCurrentUserSession(event);
 
   if ("user" in session) {
     const userId = session.user?.id;
@@ -100,35 +98,25 @@ export default defineEventHandler(async (event) => {
   });
 
   // Block logins for disabled accounts in production
-  if (!user || (!import.meta.dev && PROD_DISABLED_LOGINS.has(user.login))) {
+  if (!user || isLoginDisabled(user.login)) {
     throw createError({
       statusCode: 401,
       statusMessage: "Invalid login/email or password",
     });
   }
 
-  // Check if the password matches
-  if (!(await compare(body.data.password, user.password))) {
+  // Check if the password matches. Accounts made through ORCID have none.
+  if (
+    user.password === null ||
+    !(await compare(body.data.password, user.password))
+  ) {
     throw createError({
       statusCode: 401,
       statusMessage: "Invalid username/email or password",
     });
   }
 
-  // Create a new session for the user
-  const userData = {
-    id: user.id,
-    login: user.login,
-    familyName: user.familyName,
-    givenName: user.givenName,
-    admin: user.admin,
-  };
-
-  await setUserSession(event, {
-    loggedInAt: new Date(),
-    user: userData,
-    userSessionField: "",
-  });
+  await createUserSession(event, user);
 
   return {
     userId: user.id,

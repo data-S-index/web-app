@@ -22,7 +22,7 @@ model User {
     anonymous Boolean @default(true)
 
     login    String @unique // email or username(anonymous accounts)
-    password String
+    password String? // null for accounts created through ORCID
 
     givenName       String   @default("") // first name
     familyName      String   @default("") // last name
@@ -41,6 +41,25 @@ model User {
     userDatasets           UserDataset[]
     userEmailVerifications UserEmailVerification[]
     userForgotPasswords    UserForgotPassword[]
+    linkedAccounts         LinkedAccount[]
+}
+
+// An external identity the user has proven they own by signing in with it.
+// User.orcid is unverified text, so only a row here can sign someone in.
+model LinkedAccount {
+    id String @id @default(ulid())
+
+    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+    userId String
+
+    provider          String // orcid
+    providerAccountId String // the ORCID iD, e.g. 0000-0002-1825-0097
+
+    created DateTime @default(now())
+    updated DateTime @updatedAt
+
+    @@unique([provider, providerAccountId])
+    @@unique([userId, provider])
 }
 
 model UserEmailVerification {

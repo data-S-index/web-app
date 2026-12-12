@@ -49,14 +49,21 @@ export default defineEventHandler(async (event) => {
 
   const hashed = await hash(password, 10);
 
-  await prisma.user.update({
-    where: { id: record.userId },
-    data: { password: hashed },
-  });
+  // Signup emails aren't verified, so an ORCID iD connected before this reset
+  // may belong to someone other than the owner of the inbox. Disconnect it, so
+  // a reset always leaves the account with only the person who did it.
+  const [, , unlinked] = await prisma.$transaction([
+    prisma.user.update({
+      where: { id: record.userId },
+      data: { password: hashed },
+    }),
+    prisma.userForgotPassword.delete({
+      where: { resetToken: hashedToken },
+    }),
+    prisma.linkedAccount.deleteMany({
+      where: { userId: record.userId },
+    }),
+  ]);
 
-  await prisma.userForgotPassword.delete({
-    where: { resetToken: hashedToken },
-  });
-
-  return { success: true };
+  return { success: true, orcidDisconnected: unlinked.count > 0 };
 });

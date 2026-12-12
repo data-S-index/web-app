@@ -1,7 +1,7 @@
 export async function requireAdminSession(
-  event: Parameters<typeof getUserSession>[0],
+  event: Parameters<typeof getCurrentUserSession>[0],
 ) {
-  const session = await requireUserSession(event);
+  const session = await requireCurrentUserSession(event);
 
   if (session.user.admin !== true) {
     throw createError({

@@ -20,6 +20,7 @@ const route = useRoute();
 const toast = useToast();
 const loading = ref(false);
 const success = ref(false);
+const orcidDisconnected = ref(false);
 
 const token = computed(() => route.query.token as string | undefined);
 
@@ -57,7 +58,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     method: "POST",
     body: { token: token.value, password: event.data.password },
   })
-    .then(() => {
+    .then((response) => {
+      orcidDisconnected.value = response.orcidDisconnected;
       success.value = true;
     })
     .catch((error) => {
@@ -122,6 +124,14 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
           <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Your password has been changed successfully.
+          </p>
+
+          <p
+            v-if="orcidDisconnected"
+            class="mt-2 text-sm text-slate-600 dark:text-slate-400"
+          >
+            For your security, we disconnected ORCID from your account. You can
+            connect it again from your profile after signing in.
           </p>
         </div>
 

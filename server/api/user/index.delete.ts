@@ -1,5 +1,5 @@
 export default defineEventHandler(async (event) => {
-  const session = await requireUserSession(event);
+  const session = await requireCurrentUserSession(event);
   const userId = session.user.id;
 
   const user = await prisma.user.findUnique({

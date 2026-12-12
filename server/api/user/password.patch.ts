@@ -7,7 +7,7 @@ const schema = z.object({
 });
 
 export default defineEventHandler(async (event) => {
-  const session = await requireUserSession(event);
+  const session = await requireCurrentUserSession(event);
   const userId = session.user.id;
 
   const body = await readValidatedBody(event, (b) => schema.safeParse(b));
@@ -31,6 +31,14 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  if (user.password === null) {
+    throw createError({
+      statusCode: 409,
+      statusMessage:
+        "Your account has no password yet. Use the password reset email to set one.",
+    });
+  }
+
   if (!(await compare(body.data.currentPassword, user.password))) {
     throw createError({
       statusCode: 401,
@@ -40,10 +48,13 @@ export default defineEventHandler(async (event) => {
 
   const hashed = await hash(body.data.newPassword, 10);
 
-  await prisma.user.update({
+  const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: { password: hashed },
   });
+
+  // Changing the password ends every session, so start a new one here
+  await createUserSession(event, updatedUser);
 
   return { success: true };
 });
