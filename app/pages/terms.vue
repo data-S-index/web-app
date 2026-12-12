@@ -123,6 +123,13 @@ useScholarOgImage({
               Be responsible for all activities that occur under your account.
             </li>
           </ul>
+
+          <p class="text-muted mt-4 text-sm">
+            You may create an account or sign in using ORCID. If you do, you
+            must use only an ORCID iD that belongs to you, and you are
+            responsible for keeping your ORCID account secure. Your use of ORCID
+            is subject to ORCID's own terms and policies.
+          </p>
         </section>
 
         <USeparator />
@@ -420,10 +427,10 @@ useScholarOgImage({
           <p class="text-muted text-sm">
             The Platform integrates with and links to third-party services and
             data sources, including DataCite, EMDB, OpenAlex, Make Data Count,
-            F-UJI, Software Heritage, and Hugging Face. We do not control and
-            are not responsible for the content, policies, or practices of any
-            third-party services. Your use of such services is subject to their
-            own terms and policies.
+            F-UJI, Software Heritage, Hugging Face, and ORCID. We do not control
+            and are not responsible for the content, policies, or practices of
+            any third-party services. Your use of such services is subject to
+            their own terms and policies.
           </p>
         </section>
 
@@ -468,7 +475,9 @@ useScholarOgImage({
 
         <USeparator />
 
-        <p class="text-muted text-center text-xs">Last updated: June 8, 2026</p>
+        <p class="text-muted text-center text-xs">
+          Last updated: December 12, 2026
+        </p>
       </div>
     </div>
   </UContainer>

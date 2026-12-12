@@ -115,6 +115,22 @@ Stop all services:
 docker-compose -f ./dev-docker-compose.yaml down
 ```
 
+### ORCID sign-in (optional)
+
+People can sign up and sign in with ORCID, or connect it to an existing account from their profile. The ORCID buttons stay hidden until both the client ID and secret are set.
+
+1. Register an application in the [ORCID developer tools](https://orcid.org/developer-tools). For testing, use the [ORCID sandbox](https://sandbox.orcid.org/developer-tools), which needs its own account and credentials.
+2. Add `<site>/api/auth/orcid` as a redirect URI, where `<site>` is the URL you open the app at.
+3. Add the credentials to your `.env`:
+
+   ```bash
+   NUXT_ORCID_CLIENT_ID=
+   NUXT_ORCID_CLIENT_SECRET=
+   NUXT_ORCID_ENDPOINT=https://sandbox.orcid.org # https://orcid.org in production
+   ```
+
+If the app can't work out its own public URL, set `NUXT_ORCID_REDIRECT_URI` to the full redirect URI.
+
 ### Prisma
 
 The application uses Prisma to interact with the PostgreSQL database.

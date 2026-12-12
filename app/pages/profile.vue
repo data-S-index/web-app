@@ -554,7 +554,14 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                   </p>
                 </div>
 
-                <div v-if="userData?.linkedOrcid || providers?.orcid">
+                <!-- Temporary accounts can't connect ORCID, but any already
+                     connected can still disconnect it -->
+                <div
+                  v-if="
+                    userData?.linkedOrcid ||
+                    (providers?.orcid && userData && !userData.anonymous)
+                  "
+                >
                   <p
                     class="text-sm font-medium text-gray-500 dark:text-gray-300"
                   >
@@ -581,8 +588,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
                     <UButton
                       v-if="userData.hasPassword"
-                      color="neutral"
-                      variant="ghost"
+                      color="warning"
+                      variant="soft"
                       size="sm"
                       label="Disconnect"
                       :loading="orcidUnlinkLoading"

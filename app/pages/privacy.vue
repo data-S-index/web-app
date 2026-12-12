@@ -46,6 +46,16 @@ useScholarOgImage({
 
             <li>
               <span class="font-medium text-gray-900 dark:text-gray-100"
+                >ORCID sign-in information:</span
+              >
+              if you sign in with ORCID or connect it to your account, we
+              receive your ORCID iD, your name, and your email address if you
+              have made it public on your ORCID record. We never receive your
+              ORCID password.
+            </li>
+
+            <li>
+              <span class="font-medium text-gray-900 dark:text-gray-100"
                 >Profile information:</span
               >
               details you provide when building your researcher profile,
@@ -96,6 +106,11 @@ useScholarOgImage({
             <li>Creating and managing your user account;</li>
 
             <li>
+              Signing you in, including through ORCID if you choose to use it,
+              and showing your ORCID iD on your public profile;
+            </li>
+
+            <li>
               Operating, maintaining, and improving Scholar Data and its
               features;
             </li>
@@ -122,8 +137,10 @@ useScholarOgImage({
           <h2 class="mb-4 text-xl font-semibold">3. Cookies and Analytics</h2>
 
           <p class="text-muted text-sm">
-            Scholar Data uses cookies strictly to keep you logged in and
-            remember your preferences. For usage analytics, we use
+            Scholar Data uses cookies strictly to sign you in, keep you logged
+            in, and remember your preferences. This includes a temporary cookie
+            that holds your ORCID sign-in details while you finish signing in or
+            signing up. For usage analytics, we use
             <a
               href="https://umami.is"
               target="_blank"
@@ -206,6 +223,14 @@ useScholarOgImage({
             information is no longer needed, we aim to delete or anonymize it in
             a reasonable timeframe.
           </p>
+
+          <p class="text-muted mt-4 text-sm">
+            If you connect ORCID, we keep that connection until you disconnect
+            it, reset your password by email, or delete your account.
+            Disconnecting ORCID does not remove the ORCID iD shown on your
+            public profile, which you can edit or remove separately in your
+            profile settings.
+          </p>
         </section>
 
         <USeparator />
@@ -255,6 +280,19 @@ useScholarOgImage({
             Scholar Data. We are not responsible for the privacy practices of
             third-party sites or services.
           </p>
+
+          <p class="text-muted mt-4 text-sm">
+            If you choose to sign in with ORCID, you are sent to ORCID's website
+            to confirm your identity. ORCID handles your information there under
+            the
+            <a
+              href="https://info.orcid.org/privacy-policy/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-primary font-medium hover:underline"
+              >ORCID Privacy Policy</a
+            >.
+          </p>
         </section>
 
         <USeparator />
@@ -291,7 +329,7 @@ useScholarOgImage({
         <USeparator />
 
         <p class="text-muted text-center text-xs">
-          Last updated: July 27, 2026
+          Last updated: December 12, 2026
         </p>
       </div>
     </div>

@@ -32,6 +32,17 @@ export default defineEventHandler(async (event) => {
       return sendRedirect(event, `/users/${user.id}`);
     }
 
+    // Temporary accounts may be deleted, which would take the link with them.
+    // Read from the database: the session doesn't say which kind this is
+    if (intent === "link" && user) {
+      const account = await prisma.user.findUnique({
+        select: { anonymous: true },
+        where: { id: user.id },
+      });
+
+      if (account?.anonymous) return sendOutcome(event, intent, "temporary");
+    }
+
     await startOrcidFlow(event, { intent, userId: user?.id });
   } else if (!config) {
     return sendOutcome(event, "signin", "unavailable");

@@ -16,6 +16,7 @@ export const ORCID_OUTCOMES = [
   "linked",
   "taken",
   "already",
+  "temporary",
 ] as const;
 
 export type OrcidOutcome = (typeof ORCID_OUTCOMES)[number];
@@ -60,6 +61,12 @@ const NOTICES: Record<OrcidOutcome, OrcidNotice> = {
     description:
       "It's connected to another Scholar Data account. Sign in to that account to use it, or disconnect it there first.",
     title: "This ORCID iD is already in use",
+  },
+  temporary: {
+    color: "error",
+    description:
+      "Temporary accounts can't be connected to ORCID. Sign out and sign in with ORCID to create a permanent account.",
+    title: "ORCID needs a permanent account",
   },
   unavailable: {
     color: "error",
