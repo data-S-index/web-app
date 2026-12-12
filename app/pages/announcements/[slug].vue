@@ -31,40 +31,45 @@ useScholarOgImage({
 </script>
 
 <template>
-  <div
+  <article
     v-if="post"
-    class="mx-auto flex w-full max-w-screen-md flex-col gap-6 px-6 py-10"
+    class="mx-auto flex w-full max-w-screen-md flex-col px-6 pt-10 pb-16"
   >
-    <div class="flex items-center justify-between">
-      <UButton
-        to="/announcements"
-        icon="i-heroicons-arrow-left"
-        color="neutral"
-        variant="link"
-        class="w-fit p-0"
-      >
-        Back to Announcements
-      </UButton>
+    <UButton
+      to="/announcements"
+      icon="i-heroicons-arrow-left"
+      color="neutral"
+      variant="link"
+      size="md"
+      class="w-fit p-0"
+    >
+      Announcements
+    </UButton>
 
-      <time class="text-sm" :datetime="post.date">
-        {{ $dayjs(post.date).format("DD MMMM YYYY") }}
+    <header class="mt-10 mb-8 sm:mt-14">
+      <time class="text-muted text-sm font-medium" :datetime="post.date">
+        {{ $dayjs(post.date).format("D MMMM YYYY") }}
       </time>
-    </div>
 
-    <div>
-      <UPageCTA
-        :title="post.title"
-        :description="post.description"
-        variant="naked"
-        :ui="{ container: '!pb-6' }"
+      <h1
+        class="text-highlighted mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl"
+      >
+        {{ post.title }}
+      </h1>
+
+      <p class="text-muted mt-4 text-lg text-pretty">
+        {{ post.description }}
+      </p>
+    </header>
+
+    <!-- Section headings contain anchor links, so undo the link styling on them. -->
+    <div
+      class="bg-default ring-default rounded-xl px-5 py-6 shadow-xs ring sm:px-8 sm:py-8"
+    >
+      <ContentRenderer
+        :value="post"
+        class="prose prose-stone prose-h2:mt-10 prose-h2:mb-3 prose-h2:text-xl max-w-none wrap-break-word [&_:is(h2,h3,h4)_a]:font-semibold [&_:is(h2,h3,h4)_a]:no-underline [&>:first-child]:mt-0 [&>:last-child]:mb-0"
       />
-
-      <UCard class="mt-6">
-        <ContentRenderer
-          :value="post"
-          class="prose prose-md dark:prose-invert max-w-none"
-        />
-      </UCard>
     </div>
-  </div>
+  </article>
 </template>

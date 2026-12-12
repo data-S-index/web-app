@@ -17,6 +17,23 @@ const { data: announcements } = await useAsyncData("announcements-list", () =>
     .all()
     .then((posts) => posts.filter((post) => !post.draft)),
 );
+
+// Posts arrive newest first, so months keep that order too.
+const months = computed(() => {
+  const groups = new Map<string, NonNullable<typeof announcements.value>>();
+
+  for (const post of announcements.value ?? []) {
+    const key = $dayjs(post.date).format("YYYY-MM");
+    const posts = groups.get(key);
+
+    if (posts) posts.push(post);
+    else groups.set(key, [post]);
+  }
+
+  return [...groups].map(([key, posts]) => ({ key, posts }));
+});
+
+const sourceName = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 </script>
 
 <template>
@@ -28,61 +45,72 @@ const { data: announcements } = await useAsyncData("announcements-list", () =>
       :ui="{ container: '!pb-6' }"
     />
 
-    <div class="flex flex-col">
-      <template v-for="post in announcements" :key="post.path">
-        <NuxtLink
-          :to="post.externalUrl ?? post.path"
-          :target="post.externalUrl ? '_blank' : undefined"
-          class="group ring-primary/10 hover:ring-primary/40 -mx-4 mb-2 grid grid-cols-[4.5rem_1fr] items-start gap-4 rounded-lg border-slate-100 px-4 py-5 ring-1 transition-all hover:shadow-sm sm:grid-cols-[5.5rem_1fr] sm:gap-6"
+    <div class="flex flex-col gap-10">
+      <section
+        v-for="month in months"
+        :key="month.key"
+        :aria-labelledby="`month-${month.key}`"
+        class="grid gap-3 md:grid-cols-[8rem_1fr] md:gap-6"
+      >
+        <h2
+          :id="`month-${month.key}`"
+          class="text-highlighted flex items-baseline gap-1.5 font-semibold md:flex-col md:gap-0 md:pt-5"
         >
-          <time class="flex flex-col pt-0.5" :datetime="post.date">
-            <span
-              class="text-muted text-xs font-semibold tracking-wider uppercase"
+          {{ $dayjs(month.posts[0]?.date).format("MMMM") }}
+          <span class="text-muted text-sm font-normal">
+            {{ $dayjs(month.posts[0]?.date).format("YYYY") }}
+          </span>
+        </h2>
+
+        <ul
+          class="bg-default ring-default divide-default divide-y overflow-hidden rounded-xl shadow-xs ring"
+        >
+          <li v-for="post in month.posts" :key="post.path">
+            <NuxtLink
+              :to="post.externalUrl ?? post.path"
+              :target="post.externalUrl ? '_blank' : undefined"
+              class="group hover:bg-elevated/50 focus-visible:outline-primary grid grid-cols-[1.75rem_1fr_auto] gap-x-3 px-4 py-5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 sm:gap-x-4 sm:px-5"
             >
-              {{ $dayjs(post.date).format("MMM") }}
-            </span>
-
-            <span
-              class="text-highlighted text-2xl leading-tight font-bold tabular-nums"
-            >
-              {{ $dayjs(post.date).format("DD") }}
-            </span>
-
-            <span class="text-muted text-xs">
-              {{ $dayjs(post.date).format("YYYY") }}
-            </span>
-          </time>
-
-          <div class="flex min-w-0 flex-col gap-1.5">
-            <div class="flex flex-wrap items-center gap-2">
-              <h2
-                class="text-highlighted group-hover:text-primary font-semibold transition-colors"
+              <time
+                class="text-muted font-medium tabular-nums"
+                :datetime="post.date"
+                :aria-label="$dayjs(post.date).format('D MMMM YYYY')"
               >
-                {{ post.title }}
-              </h2>
+                {{ $dayjs(post.date).format("DD") }}
+              </time>
 
-              <UBadge
-                v-if="post.externalUrl"
-                color="neutral"
-                variant="subtle"
-                size="sm"
-                icon="i-heroicons-arrow-top-right-on-square"
-              >
-                External
-              </UBadge>
+              <div class="min-w-0">
+                <h3
+                  class="text-highlighted group-hover:text-primary font-semibold text-pretty transition-colors"
+                >
+                  {{ post.title }}
+                </h3>
+
+                <p class="text-muted mt-1 line-clamp-3 text-sm">
+                  {{ post.description }}
+                </p>
+
+                <p
+                  v-if="post.externalUrl"
+                  class="text-toned mt-2 truncate text-xs font-medium"
+                >
+                  {{ sourceName(post.externalUrl) }}
+                  <span class="sr-only">(opens in a new tab)</span>
+                </p>
+              </div>
 
               <UIcon
-                name="i-heroicons-arrow-right"
-                class="text-primary size-4 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100"
+                :name="
+                  post.externalUrl
+                    ? 'i-heroicons-arrow-up-right'
+                    : 'i-heroicons-arrow-right'
+                "
+                class="text-dimmed group-hover:text-primary mt-1 size-4 transition-colors"
               />
-            </div>
-
-            <p class="text-muted line-clamp-2 text-sm">
-              {{ post.description }}
-            </p>
-          </div>
-        </NuxtLink>
-      </template>
+            </NuxtLink>
+          </li>
+        </ul>
+      </section>
     </div>
   </div>
 </template>
