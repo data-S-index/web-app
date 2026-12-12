@@ -21,6 +21,12 @@ export default defineEventHandler(async (event) => {
       areasOfInterest: true,
       created: true,
       updated: true,
+      // Read only to work out hasPassword below, never returned
+      password: true,
+      linkedAccounts: {
+        select: { providerAccountId: true },
+        where: { provider: "orcid" },
+      },
     },
   });
 
@@ -31,5 +37,12 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  return userData;
+  const { linkedAccounts, password, ...profile } = userData;
+
+  return {
+    ...profile,
+    hasPassword: password !== null,
+    // The iD they sign in with. `orcid` is the one shown on their profile.
+    linkedOrcid: linkedAccounts[0]?.providerAccountId ?? null,
+  };
 });

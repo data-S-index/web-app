@@ -164,6 +164,8 @@ watch(
         </p>
       </div>
 
+      <AppOrcidButton label="Sign up with ORCID" />
+
       <UForm
         :schema="schema"
         :state="state"

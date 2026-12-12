@@ -33,6 +33,8 @@ jobs:
       NUXT_OG_IMAGE_SECRET: ${{ secrets.NUXT_OG_IMAGE_SECRET }}
       LOGWATCH_URL: ${{ secrets.LOGWATCH_URL }}
       FUJI_JOB_SECRET: ${{ secrets.FUJI_JOB_SECRET }}
+      NUXT_ORCID_CLIENT_ID: ${{ secrets.NUXT_ORCID_CLIENT_ID }}
+      NUXT_ORCID_CLIENT_SECRET: ${{ secrets.NUXT_ORCID_CLIENT_SECRET }}
 
     steps:
       # Step 1: Checkout the repository code

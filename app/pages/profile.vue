@@ -128,6 +128,64 @@ const avatarUrl = computed(
   () => `https://api.dicebear.com/9.x/thumbs/svg?seed=${userData.value?.id}`,
 );
 
+// ORCID sign-in. Hidden when ORCID isn't set up on this server.
+const route = useRoute();
+const { data: providers } = await useFetch("/api/auth/providers", {
+  key: "auth-providers",
+});
+
+onMounted(() => {
+  // Set by /api/auth/orcid after connecting ORCID from this page
+  const notice = orcidOutcomeNotice(route.query.orcid);
+
+  if (notice) {
+    toast.add({
+      ...notice,
+      icon:
+        notice.color === "success"
+          ? "i-heroicons-check-circle"
+          : "i-heroicons-exclamation-circle",
+    });
+  }
+
+  // Drop the query so a reload doesn't repeat the toast
+  if (route.query.orcid) {
+    navigateTo(
+      { query: { ...route.query, orcid: undefined } },
+      { replace: true },
+    );
+  }
+});
+
+const orcidUnlinkLoading = ref(false);
+
+async function onUnlinkOrcid() {
+  orcidUnlinkLoading.value = true;
+  try {
+    await $fetch("/api/user/linked-accounts/orcid", { method: "DELETE" });
+    await refreshUser();
+    toast.add({
+      title: "ORCID disconnected",
+      description: "You can no longer sign in with ORCID.",
+      color: "success",
+      icon: "i-heroicons-check-circle",
+    });
+  } catch (err: unknown) {
+    const message =
+      err && typeof err === "object" && "data" in err
+        ? (err as { data?: { statusMessage?: string } }).data?.statusMessage
+        : "Failed to disconnect ORCID";
+    toast.add({
+      title: "Disconnect failed",
+      description: message,
+      color: "error",
+      icon: "i-heroicons-exclamation-circle",
+    });
+  } finally {
+    orcidUnlinkLoading.value = false;
+  }
+}
+
 const homePagePlaceholder = "https://";
 
 const schema = z.object({
@@ -495,6 +553,56 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                     }}
                   </p>
                 </div>
+
+                <div v-if="userData?.linkedOrcid || providers?.orcid">
+                  <p
+                    class="text-sm font-medium text-gray-500 dark:text-gray-300"
+                  >
+                    ORCID sign-in
+                  </p>
+
+                  <div
+                    v-if="userData?.linkedOrcid"
+                    class="mt-1 flex flex-wrap items-center gap-2"
+                  >
+                    <UIcon
+                      name="i-simple-icons-orcid"
+                      class="size-4 text-[#A6CE39]"
+                    />
+
+                    <a
+                      :href="orcidUrl(userData.linkedOrcid)"
+                      target="_blank"
+                      rel="noopener"
+                      class="text-gray-900 hover:underline dark:text-white"
+                    >
+                      {{ userData.linkedOrcid }}
+                    </a>
+
+                    <UButton
+                      v-if="userData.hasPassword"
+                      color="neutral"
+                      variant="ghost"
+                      size="sm"
+                      label="Disconnect"
+                      :loading="orcidUnlinkLoading"
+                      @click="onUnlinkOrcid"
+                    />
+                  </div>
+
+                  <UButton
+                    v-else
+                    to="/api/auth/orcid?intent=link"
+                    external
+                    class="mt-1"
+                    color="neutral"
+                    variant="outline"
+                    size="sm"
+                    label="Connect ORCID"
+                    icon="i-simple-icons-orcid"
+                    :ui="{ leadingIcon: 'text-[#A6CE39]' }"
+                  />
+                </div>
               </div>
             </UCard>
 
@@ -503,7 +611,17 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
               <h2 class="mb-4 text-lg font-semibold">Account actions</h2>
 
               <div class="flex items-center justify-between gap-4">
+                <!-- Accounts made through ORCID set their first password through
+                     the reset email -->
+                <UButton
+                  v-if="userData && !userData.hasPassword"
+                  to="/forgot-password"
+                  label="Set a password"
+                  icon="i-heroicons-key"
+                />
+
                 <UModal
+                  v-else
                   title="Change password"
                   description="Update your account password"
                 >

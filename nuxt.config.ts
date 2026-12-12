@@ -47,6 +47,14 @@ export default defineNuxtConfig({
     "nuxt-link-checker",
   ],
   runtimeConfig: {
+    // Sign in with ORCID. The buttons are hidden until the ID and secret are set.
+    orcid: {
+      clientId: "", // NUXT_ORCID_CLIENT_ID
+      clientSecret: "", // NUXT_ORCID_CLIENT_SECRET
+      endpoint: "https://orcid.org", // NUXT_ORCID_ENDPOINT
+      // Only needed if the app can't work out its own public URL
+      redirectUri: "", // NUXT_ORCID_REDIRECT_URI
+    },
     public: {
       baseUrl: process.env.NUXT_SITE_URL,
       environment: process.env.NUXT_SITE_ENV,

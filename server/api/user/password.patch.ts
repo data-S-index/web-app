@@ -31,6 +31,14 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  if (user.password === null) {
+    throw createError({
+      statusCode: 409,
+      statusMessage:
+        "Your account has no password yet. Use the password reset email to set one.",
+    });
+  }
+
   if (!(await compare(body.data.currentPassword, user.password))) {
     throw createError({
       statusCode: 401,

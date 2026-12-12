@@ -3,6 +3,9 @@ const BLOCKED_ROUTES: { method: string; path: string }[] = [
   { method: "POST", path: "/api/auth/signup" },
   { method: "POST", path: "/api/auth/forgot-password" },
   { method: "POST", path: "/api/auth/reset-password" },
+  { method: "GET", path: "/api/auth/orcid" },
+  { method: "POST", path: "/api/auth/orcid" },
+  { method: "DELETE", path: "/api/user/linked-accounts" },
   { method: "POST", path: "/api/user/datasets" },
   { method: "DELETE", path: "/api/user/datasets" },
 ];
