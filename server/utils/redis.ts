@@ -19,11 +19,10 @@ export const getRedisClient = (): Redis => {
   // Create new client
   redisClient = new Redis(redisConfig);
 
-  // Add error handling (critical for production)
+  // Add error handling (critical for production). Keep the client: ioredis
+  // reconnects by itself, and replacing it would leave the old one connected too
   redisClient.on("error", (err) => {
     console.error("Redis Client Error:", err);
-    // Optional: Reset client on fatal error to reinitialize on next use
-    redisClient = null;
   });
 
   // Graceful shutdown (Nuxt 3 hook)
