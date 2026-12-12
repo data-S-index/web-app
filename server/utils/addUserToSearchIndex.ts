@@ -1,6 +1,9 @@
 import type { User } from "#shared/generated/client";
 
-/** Add a new user to search. A failure is logged and never blocks signup. */
+/**
+ * Add a user to search, or replace their existing entry after a change. A
+ * failure is logged and never blocks the request.
+ */
 export async function addUserToSearchIndex(
   user: Pick<User, "affiliation" | "familyName" | "givenName" | "id" | "orcid">,
 ) {

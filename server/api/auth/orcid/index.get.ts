@@ -188,6 +188,11 @@ async function createLink(
       }),
     ]);
 
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+
+    // Temporary accounts are kept out of search
+    if (user && !user.anonymous) await addUserToSearchIndex(user);
+
     return "linked";
   } catch (error) {
     // Another request connected one first

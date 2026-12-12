@@ -49,11 +49,12 @@ export default defineEventHandler(async (event) => {
     updatePayload.areasOfInterest = data.areasOfInterest;
   if (data.orcid !== undefined) updatePayload.orcid = data.orcid;
 
-  const user = await prisma.user.update({
+  const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: updatePayload,
     select: {
       id: true,
+      anonymous: true,
       givenName: true,
       familyName: true,
       additionalNames: true,
@@ -66,14 +67,19 @@ export default defineEventHandler(async (event) => {
     },
   });
 
-  if (!user) {
+  if (!updatedUser) {
     throw createError({
       statusCode: 404,
       statusMessage: "User not found",
     });
   }
 
+  const { anonymous, ...user } = updatedUser;
+
   await invalidateUserDatasetsCache(userId);
+
+  // Temporary accounts are kept out of search
+  if (!anonymous) await addUserToSearchIndex(user);
 
   return user;
 });
