@@ -62,41 +62,9 @@ export default defineEventHandler(async (event) => {
 
   const { emailAddress, familyName, givenName } = body.data;
 
-  // Accounts are never merged by email: the person has to sign in with their
-  // password and connect ORCID from their profile instead
-  const existingConflict = createError({
-    statusCode: 409,
-    statusMessage:
-      "An account with this email address already exists. Sign in with your password, then connect ORCID from your profile.",
-  });
+  const conflict = await findSignupConflict(emailAddress, orcid);
 
-  const [existingUser, existingLink] = await Promise.all([
-    prisma.user.findUnique({
-      select: { id: true },
-      where: { login: emailAddress },
-    }),
-    prisma.linkedAccount.findUnique({
-      select: { id: true },
-      where: {
-        provider_providerAccountId: {
-          provider: "orcid",
-          providerAccountId: orcid,
-        },
-      },
-    }),
-  ]);
-
-  if (existingLink) {
-    throw createError({
-      statusCode: 409,
-      statusMessage:
-        "This ORCID iD already has an account. Sign in with ORCID instead.",
-    });
-  }
-
-  if (existingUser) {
-    throw existingConflict;
-  }
+  if (conflict) throw conflict;
 
   let user;
 
@@ -116,8 +84,10 @@ export default defineEventHandler(async (event) => {
       },
     });
   } catch (error) {
-    // The same email or iD was registered a moment ago
-    if (isUniqueConstraintError(error)) throw existingConflict;
+    // The same email or iD was registered a moment ago, so look up which
+    if (isUniqueConstraintError(error)) {
+      throw (await findSignupConflict(emailAddress, orcid)) ?? error;
+    }
 
     throw error;
   }
@@ -128,3 +98,46 @@ export default defineEventHandler(async (event) => {
 
   return { userId: user.id };
 });
+
+/**
+ * The error to show when the iD or the email already has an account, or null.
+ * The iD is checked first: when both are taken, as after submitting the form
+ * twice, signing in with ORCID is what works.
+ */
+async function findSignupConflict(emailAddress: string, orcid: string) {
+  const [existingUser, existingLink] = await Promise.all([
+    prisma.user.findUnique({
+      select: { id: true },
+      where: { login: emailAddress },
+    }),
+    prisma.linkedAccount.findUnique({
+      select: { id: true },
+      where: {
+        provider_providerAccountId: {
+          provider: "orcid",
+          providerAccountId: orcid,
+        },
+      },
+    }),
+  ]);
+
+  if (existingLink) {
+    return createError({
+      statusCode: 409,
+      statusMessage:
+        "This ORCID iD already has an account. Sign in with ORCID instead.",
+    });
+  }
+
+  // Accounts are never merged by email: the person has to sign in with their
+  // password and connect ORCID from their profile instead
+  if (existingUser) {
+    return createError({
+      statusCode: 409,
+      statusMessage:
+        "An account with this email address already exists. Sign in with your password, then connect ORCID from your profile.",
+    });
+  }
+
+  return null;
+}
