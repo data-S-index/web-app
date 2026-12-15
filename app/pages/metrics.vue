@@ -51,9 +51,11 @@ const sIndexMetrics = computed(() => [
     learnMoreUrl: "https://docs.scholardata.io/data-collection/datasets",
   },
   {
-    name: "Publishers",
-    value: counts.value.publishers ?? "N/A",
-    description: "Distinct publisher names listed on datasets in the platform",
+    name: "Repositories",
+    // Shown in full rather than compact, e.g. 1,665 instead of 1.7K
+    value: counts.value.repositories?.toLocaleString("en-US") ?? "N/A",
+    description:
+      "Number of data repositories with datasets registered in the platform",
     learnMoreUrl: "https://docs.scholardata.io/data-collection/datasets",
   },
   {

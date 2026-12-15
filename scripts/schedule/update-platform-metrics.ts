@@ -100,15 +100,7 @@ async function publishers(topN: number) {
     ORDER BY value DESC
   `;
 
-  // Names that differ only by case count as one publisher
-  const names = new Set(
-    rows.filter((r) => r.name !== "Other").map((r) => r.name.toLowerCase()),
-  );
-
-  return {
-    top: topWithOther(toNamedCounts(rows), topN),
-    total: names.size,
-  };
+  return topWithOther(toNamedCounts(rows), topN);
 }
 
 async function licenses(topN: number) {
@@ -121,6 +113,21 @@ async function licenses(topN: number) {
   `;
 
   return topWithOther(toNamedCounts(rows), topN);
+}
+
+// "publisherId" is the DataCite repository ID (e.g. "cern.zenodo"), or "emdb"
+// for EMDB. The free-text "publisher" name has many variants per repository.
+async function repositoryCount() {
+  const [row] = await prisma.$queryRaw<{ value: bigint }[]>`
+    SELECT COUNT(*) AS value
+    FROM (
+      SELECT DISTINCT d."publisherId"
+      FROM "Dataset" d
+      WHERE d."publisherId" <> ''
+    ) r
+  `;
+
+  return Number(row!.value);
 }
 
 async function counts() {
@@ -200,14 +207,14 @@ async function main() {
 
   // Run sequentially so we don't hit the database with several full scans at once
   const platformCounts = await timed("counts", counts);
-  const publisherStats = await timed("publishers", () => publishers(10));
+  const repositories = await timed("repositories", repositoryCount);
 
   const metrics: Record<string, unknown> = {
-    counts: { ...platformCounts, publishers: publisherStats.total },
+    counts: { ...platformCounts, repositories },
     datasetsByYear: await timed("datasets by year", datasetsByYear),
     institutions: await timed("institutions", () => institutions(12)),
     fields: await timed("fields", () => fields(10)),
-    publishers: publisherStats.top,
+    publishers: await timed("publishers", () => publishers(10)),
     licenses: await timed("licenses", () => licenses(10)),
     jobStats: await timed("job stats", jobStats),
   };
