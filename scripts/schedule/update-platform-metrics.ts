@@ -100,7 +100,15 @@ async function publishers(topN: number) {
     ORDER BY value DESC
   `;
 
-  return topWithOther(toNamedCounts(rows), topN);
+  // Names that differ only by case count as one publisher
+  const names = new Set(
+    rows.filter((r) => r.name !== "Other").map((r) => r.name.toLowerCase()),
+  );
+
+  return {
+    top: topWithOther(toNamedCounts(rows), topN),
+    total: names.size,
+  };
 }
 
 async function licenses(topN: number) {
@@ -191,12 +199,15 @@ async function main() {
   const startTime = Date.now();
 
   // Run sequentially so we don't hit the database with several full scans at once
+  const platformCounts = await timed("counts", counts);
+  const publisherStats = await timed("publishers", () => publishers(10));
+
   const metrics: Record<string, unknown> = {
-    counts: await timed("counts", counts),
+    counts: { ...platformCounts, publishers: publisherStats.total },
     datasetsByYear: await timed("datasets by year", datasetsByYear),
     institutions: await timed("institutions", () => institutions(12)),
     fields: await timed("fields", () => fields(10)),
-    publishers: await timed("publishers", () => publishers(10)),
+    publishers: publisherStats.top,
     licenses: await timed("licenses", () => licenses(10)),
     jobStats: await timed("job stats", jobStats),
   };

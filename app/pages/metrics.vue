@@ -51,6 +51,12 @@ const sIndexMetrics = computed(() => [
     learnMoreUrl: "https://docs.scholardata.io/data-collection/datasets",
   },
   {
+    name: "Publishers",
+    value: counts.value.publishers ?? "N/A",
+    description: "Distinct publisher names listed on datasets in the platform",
+    learnMoreUrl: "https://docs.scholardata.io/data-collection/datasets",
+  },
+  {
     name: "Total citations identified",
     value: counts.value.citations ?? 0,
     description: "Total number of citations identified in the platform",
