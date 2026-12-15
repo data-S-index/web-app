@@ -521,7 +521,12 @@ const licensePieChartOption = computed(() => ({
     />
 
     <div class="mb-6 grid grid-cols-1 gap-6 md:grid-cols-3">
-      <UCard v-for="metric in sIndexMetrics" :key="metric.name">
+      <UCard
+        v-for="metric in sIndexMetrics"
+        :key="metric.name"
+        class="flex flex-col"
+        :ui="{ body: 'flex-1' }"
+      >
         <template #header>
           <h3 class="text-lg font-semibold">{{ metric.name }}</h3>
         </template>
@@ -661,7 +666,8 @@ const licensePieChartOption = computed(() => ({
           <UCard
             v-for="source in sources"
             :key="source.name"
-            class="w-[min(320px,85vw)] shrink-0"
+            class="flex w-[min(320px,85vw)] shrink-0 flex-col"
+            :ui="{ body: 'flex-1' }"
           >
             <template #header>
               <h3 class="text-lg font-semibold">{{ source.name }}</h3>
