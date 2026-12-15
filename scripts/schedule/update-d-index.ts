@@ -12,6 +12,30 @@ const FT_DEFAULT = 13.46;
 const CTw_DEFAULT = 1.0;
 const MTw_DEFAULT = 1.0;
 
+// New jobs keep getting queued during a run, so re-count the queue this often for the ETA
+const QUEUE_REFRESH_INTERVAL_MS = Number(
+  process.env.D_INDEX_QUEUE_REFRESH_MS ?? 5 * 60 * 1000,
+);
+
+const ts = () => new Date().toISOString();
+
+// Time for a single dataset, e.g. "0.4s"
+const formatSeconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+
+function formatDuration(ms: number): string {
+  const totalSeconds = Math.max(0, Math.round(ms / 1000));
+  const days = Math.floor(totalSeconds / 86_400);
+  const hours = Math.floor((totalSeconds % 86_400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (days > 0) return `${days}d ${hours}h ${minutes}m`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return `${minutes}m ${seconds}s`;
+
+  return `${seconds}s`;
+}
+
 function datasetIndexSingle(
   Fi: number,
   Ciw: number,
@@ -104,7 +128,21 @@ async function claimNextJob(): Promise<number | null> {
   return rows.length > 0 ? Number(rows[0].datasetId) : null;
 }
 
-async function processDataset(datasetId: number): Promise<void> {
+interface DatasetResult {
+  latestScore: number;
+  hasFujiScore: boolean;
+}
+
+// Keeps the log line short for datasets with many event years
+const MAX_YEARS_PRINTED = 10;
+
+const sumWeights = (events: { weight: number }[]) =>
+  events.reduce((sum, e) => sum + e.weight, 0);
+
+async function processDataset(
+  datasetId: number,
+): Promise<DatasetResult | null> {
+  const started = Date.now();
   const dataset = await prisma.dataset.findUnique({
     where: { id: datasetId },
     select: {
@@ -121,9 +159,9 @@ async function processDataset(datasetId: number): Promise<void> {
   });
 
   if (!dataset) {
-    console.warn(`Dataset ${datasetId} not found, skipping`);
+    console.warn(`[${ts()}] Dataset ${datasetId} not found, skipping`);
 
-    return;
+    return null;
   }
 
   const Fi = Math.max(0, Math.min(100, dataset.fujiScore?.score ?? 0));
@@ -168,6 +206,23 @@ async function processDataset(datasetId: number): Promise<void> {
   // order by year asc, then delete existing and insert new
   series.sort((a, b) => a.year - b.year);
 
+  const hasFujiScore = dataset.fujiScore?.score != null;
+  const usesDefaults = [
+    normFactor?.ft != null && normFactor.ft > 0 ? null : "FT",
+    normFactor?.ctw != null && normFactor.ctw > 0 ? null : "CTw",
+    normFactor?.mtw != null && normFactor.mtw > 0 ? null : "MTw",
+  ].filter(Boolean);
+  console.log(
+    `[${ts()}] Dataset ${datasetId} inputs: FUJI ${hasFujiScore ? Fi.toFixed(2) : "none (0)"} | published ${pubyear ?? "unknown"} | ${citations.length} citations (weight ${sumWeights(citations).toFixed(2)}) | ${mentions.length} mentions (weight ${sumWeights(mentions).toFixed(2)}) | FT ${FT} CTw ${CTw} MTw ${MTw}${usesDefaults.length > 0 ? ` (default ${usesDefaults.join(", ")})` : ""}`,
+  );
+
+  const shown = series.slice(-MAX_YEARS_PRINTED);
+  const hiddenCount = series.length - shown.length;
+  const latestScore = series.length > 0 ? series[series.length - 1].score : 0;
+  console.log(
+    `[${ts()}] Dataset ${datasetId} d-index: ${hiddenCount > 0 ? `(${hiddenCount} earlier years) ` : ""}${shown.map(({ year, score }) => `${year}: ${score.toFixed(4)}`).join(", ")} -> latest ${latestScore.toFixed(4)}`,
+  );
+
   const automatedUserIds = dataset.automatedUserDatasets.map(
     (r) => r.automatedUserId,
   );
@@ -186,7 +241,7 @@ async function processDataset(datasetId: number): Promise<void> {
   );
 
   console.log(
-    `Updated d-index for dataset ${datasetId} with ${series.length} entries`,
+    `[${ts()}] Updated d-index for dataset ${datasetId} with ${series.length} entries`,
   );
 
   if (automatedUserIds.length > 0) {
@@ -206,18 +261,24 @@ async function processDataset(datasetId: number): Promise<void> {
   }
 
   console.log(
-    `Queued s-index jobs for ${automatedUserIds.length} automated users and ${automatedOrgIds.length} automated organizations`,
+    `[${ts()}] Queued s-index jobs for ${automatedUserIds.length} automated users and ${automatedOrgIds.length} automated organizations`,
   );
 
-  console.log(`Finished processing dataset ${datasetId}`);
+  console.log(
+    `[${ts()}] Finished processing dataset ${datasetId} in ${formatSeconds(Date.now() - started)}`,
+  );
+
+  return { latestScore, hasFujiScore };
 }
 
 async function main() {
   const total = await prisma.dIndexJob.count();
-  console.log(`Starting d-index calculation... ${total.toLocaleString()} jobs`);
+  console.log(
+    `[${ts()}] Starting d-index calculation... ${total.toLocaleString()} jobs`,
+  );
 
   if (total === 0) {
-    console.log("No jobs to process.");
+    console.log(`[${ts()}] No jobs to process.`);
     await notifyRunResult(JOB_NAME, {
       total,
       processed: 0,
@@ -232,29 +293,84 @@ async function main() {
   let failed = 0;
   const failedIds: number[] = [];
   const startTime = Date.now();
+  // Latest-year d-index of each dataset this run updated
+  const latestScores: number[] = [];
+  let notFound = 0;
+  let withoutFuji = 0;
+
+  // Claiming a job deletes its row, so the job count is exactly what is left.
+  // Between re-counts, remaining = last count minus what this run has claimed since.
+  let remainingAtCount = total;
+  let countedAt = Date.now();
+  let claimedSinceCount = 0;
 
   while (true) {
+    if (Date.now() - countedAt >= QUEUE_REFRESH_INTERVAL_MS) {
+      countedAt = Date.now();
+      try {
+        remainingAtCount = await prisma.dIndexJob.count();
+        claimedSinceCount = 0;
+        console.log(
+          `[${ts()}] Queue re-counted: ${remainingAtCount.toLocaleString()} jobs left`,
+        );
+      } catch (error) {
+        console.warn(`[${ts()}] Could not re-count d-index queue:`, error);
+      }
+    }
+
     const datasetId = await claimNextJob();
     if (datasetId === null) break;
+    claimedSinceCount++;
 
+    const jobStarted = Date.now();
     try {
-      await processDataset(datasetId);
+      const result = await processDataset(datasetId);
       processed++;
+      if (result === null) {
+        notFound++;
+      } else {
+        latestScores.push(result.latestScore);
+        if (!result.hasFujiScore) withoutFuji++;
+      }
     } catch (error) {
       failed++;
       failedIds.push(datasetId);
-      console.error(`Failed dataset ${datasetId}:`, error);
+      console.error(
+        `[${ts()}] Failed dataset ${datasetId} after ${formatSeconds(Date.now() - jobStarted)}:`,
+        error,
+      );
     }
 
     const done = processed + failed;
-    const pct = ((done / total) * 100).toFixed(1);
-    console.log(`[${pct}%] ${done.toLocaleString()}/${total.toLocaleString()}`);
+    const elapsedMs = Date.now() - startTime;
+    const remaining = Math.max(0, remainingAtCount - claimedSinceCount);
+    const pct = ((done / (done + remaining)) * 100).toFixed(1);
+    const msPerJob = elapsedMs / done;
+    const perHour = Math.round(3_600_000 / msPerJob);
+    console.log(
+      `[${ts()}] [${pct}%] ${done.toLocaleString()}/${(done + remaining).toLocaleString()} | elapsed ${formatDuration(elapsedMs)} | ${remaining.toLocaleString()} left | ETA ${formatDuration(remaining * msPerJob)} (${perHour.toLocaleString()}/h)`,
+    );
   }
 
   const elapsedSeconds = (Date.now() - startTime) / 1000;
   console.log(
-    `Done. ${processed} processed, ${failed} failed in ${elapsedSeconds.toFixed(1)}s`,
+    `[${ts()}] Done. ${processed} processed, ${failed} failed in ${formatDuration(elapsedSeconds * 1000)} (${elapsedSeconds.toFixed(1)}s)`,
   );
+
+  if (latestScores.length > 0) {
+    const sorted = [...latestScores].sort((a, b) => a - b);
+    const mean = sorted.reduce((sum, x) => sum + x, 0) / sorted.length;
+    const median = sorted[Math.floor(sorted.length / 2)];
+    console.log(
+      `[${ts()}] Latest d-index over ${sorted.length.toLocaleString()} datasets: min ${sorted[0].toFixed(4)} | median ${median.toFixed(4)} | mean ${mean.toFixed(4)} | max ${sorted[sorted.length - 1].toFixed(4)}`,
+    );
+  }
+  console.log(
+    `[${ts()}] ${withoutFuji.toLocaleString()} datasets had no FUJI score, ${notFound.toLocaleString()} were not found`,
+  );
+  if (failedIds.length > 0) {
+    console.log(`[${ts()}] Failed dataset ids: ${failedIds.join(", ")}`);
+  }
 
   await notifyRunResult(JOB_NAME, {
     total,
