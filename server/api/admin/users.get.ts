@@ -11,6 +11,11 @@ export default defineEventHandler(async (event) => {
       givenName: true,
       familyName: true,
       created: true,
+      // Only a linked account proves the ORCID iD is theirs. User.orcid is free text.
+      linkedAccounts: {
+        where: { provider: "orcid" },
+        select: { providerAccountId: true },
+      },
     },
     orderBy: {
       created: "desc",
@@ -24,5 +29,8 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  return users;
+  return users.map(({ linkedAccounts, ...user }) => ({
+    ...user,
+    linkedOrcid: linkedAccounts[0]?.providerAccountId ?? null,
+  }));
 });
