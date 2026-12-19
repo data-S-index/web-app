@@ -1,3 +1,5 @@
+import { realpathSync } from "fs";
+import { fileURLToPath } from "url";
 import { PrismaClient } from "../../shared/generated/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import "dotenv/config";
@@ -6,7 +8,7 @@ import { notifyRunFailure, notifyRunResult } from "./notify-discord";
 const JOB_NAME = "D-index update";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
-const prisma = new PrismaClient({ adapter });
+export const prisma = new PrismaClient({ adapter });
 
 const FT_DEFAULT = 13.46;
 const CTw_DEFAULT = 1.0;
@@ -139,7 +141,7 @@ const MAX_YEARS_PRINTED = 10;
 const sumWeights = (events: { weight: number }[]) =>
   events.reduce((sum, e) => sum + e.weight, 0);
 
-async function processDataset(
+export async function processDataset(
   datasetId: number,
 ): Promise<DatasetResult | null> {
   const started = Date.now();
@@ -381,10 +383,14 @@ async function main() {
   });
 }
 
-main()
-  .catch(async (err) => {
-    console.error("Fatal error:", err);
-    await notifyRunFailure(JOB_NAME, err);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+// Only work through the queue when run directly, not when a script imports
+// processDataset (e.g. scripts/custom/nci-gc/update-nci-gc-d-index.ts)
+if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main()
+    .catch(async (err) => {
+      console.error("Fatal error:", err);
+      await notifyRunFailure(JOB_NAME, err);
+      process.exit(1);
+    })
+    .finally(() => prisma.$disconnect());
+}

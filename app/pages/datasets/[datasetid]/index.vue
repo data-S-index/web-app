@@ -68,8 +68,13 @@ const datasetUrl = computed(() => {
     return `https://www.ebi.ac.uk/emdb/${identifier}`;
   }
 
-  return identifier;
+  // Other identifiers (e.g. phs accessions) have no resolver of their own
+  return dataset.value?.url || identifier;
 });
+
+const identifierLabel = computed(() =>
+  dataset.value?.identifierType === "doi" ? "DOI" : "Identifier",
+);
 
 const hasFujiScore = computed(
   () =>
@@ -181,7 +186,7 @@ const copyDoi = async () => {
   try {
     await navigator.clipboard.writeText(doi);
     toast.add({
-      title: "DOI copied",
+      title: `${identifierLabel.value} copied`,
       description: doi,
       icon: "i-heroicons-check-circle",
       color: "success",
@@ -189,7 +194,7 @@ const copyDoi = async () => {
   } catch {
     toast.add({
       title: "Copy failed",
-      description: "Unable to copy DOI to clipboard.",
+      description: `Unable to copy ${identifierLabel.value} to clipboard.`,
       icon: "material-symbols:error",
       color: "error",
     });
@@ -472,13 +477,13 @@ const copyDoi = async () => {
 
               <div class="space-y-3">
                 <div v-if="dataset.identifier" class="space-y-3">
-                  <p class="mb-1 text-sm font-medium">DOI</p>
+                  <p class="mb-1 text-sm font-medium">{{ identifierLabel }}</p>
 
                   <div
                     class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
                   >
                     <a
-                      :href="`https://doi.org/${dataset.identifier}`"
+                      :href="datasetUrl"
                       target="_blank"
                       rel="noopener noreferrer"
                       class="inline-block"
@@ -497,7 +502,7 @@ const copyDoi = async () => {
                       variant="ghost"
                       size="xs"
                       icon="uil:copy"
-                      aria-label="Copy DOI"
+                      :aria-label="`Copy ${identifierLabel}`"
                       @click="copyDoi"
                     />
                   </div>
