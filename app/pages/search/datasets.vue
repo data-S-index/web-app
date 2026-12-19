@@ -474,7 +474,7 @@ const searchForDatasets = async (page: number = 1, reset: boolean = false) => {
                               ? 'simple-icons:doi'
                               : 'mdi:identifier'
                           "
-                          class="max-w cursor-pointer truncate font-mono text-xs"
+                          class="max-w ml-auto cursor-pointer truncate font-mono text-xs"
                           @click="copyToClipboard(result.identifier)"
                         />
                       </UTooltip>
@@ -584,7 +584,7 @@ const searchForDatasets = async (page: number = 1, reset: boolean = false) => {
                           </p>
                         </div>
 
-                        <div class="flex shrink-0 items-center gap-2">
+                        <div class="ml-auto flex shrink-0 items-center gap-2">
                           <UTooltip
                             v-if="result.rankingScore !== undefined"
                             text="How closely this result matches your search"
