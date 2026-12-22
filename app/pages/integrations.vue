@@ -337,7 +337,7 @@ const sEmbedSnippet = computed(
                   </div>
 
                   <pre
-                    class="overflow-x-auto p-4 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap"
+                    class="code-highlight overflow-x-auto p-4 text-xs leading-relaxed break-all whitespace-pre-wrap"
                     >{{ embedSnippet }}</pre>
                 </div>
               </div>
@@ -431,7 +431,7 @@ const sEmbedSnippet = computed(
                   <span class="text-muted text-xs font-medium">Response</span>
 
                   <pre
-                    class="max-h-44 min-h-[6rem] overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-xs dark:border-gray-700 dark:bg-gray-800/80"
+                    class="code-highlight max-h-44 min-h-[6rem] overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs dark:border-gray-700 dark:bg-gray-800/80"
                     >{{ apiByDoiExample }}</pre>
                 </div>
 
@@ -511,7 +511,7 @@ const sEmbedSnippet = computed(
                   <span class="text-muted text-xs font-medium">Response</span>
 
                   <pre
-                    class="max-h-44 min-h-[6rem] overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-xs dark:border-gray-700 dark:bg-gray-800/80"
+                    class="code-highlight max-h-44 min-h-[6rem] overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs dark:border-gray-700 dark:bg-gray-800/80"
                     >{{ apiCitationsByDoiExample }}</pre>
                 </div>
 
@@ -632,7 +632,7 @@ const sEmbedSnippet = computed(
                   <span class="text-muted text-xs font-medium">Response</span>
 
                   <pre
-                    class="max-h-40 min-h-[5rem] overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-xs dark:border-gray-700 dark:bg-gray-800/80"
+                    class="code-highlight max-h-40 min-h-[5rem] overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs dark:border-gray-700 dark:bg-gray-800/80"
                     >{{ shieldsDataExample }}</pre>
                 </div>
               </UCard>
@@ -760,7 +760,7 @@ const sEmbedSnippet = computed(
                   </div>
 
                   <pre
-                    class="overflow-x-auto p-4 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap"
+                    class="code-highlight overflow-x-auto p-4 text-xs leading-relaxed break-all whitespace-pre-wrap"
                     >{{ sEmbedSnippet }}</pre>
                 </div>
               </div>
@@ -860,7 +860,7 @@ const sEmbedSnippet = computed(
                   <span class="text-muted text-xs font-medium">Response</span>
 
                   <pre
-                    class="max-h-44 min-h-[6rem] overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-xs dark:border-gray-700 dark:bg-gray-800/80"
+                    class="code-highlight max-h-44 min-h-[6rem] overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs dark:border-gray-700 dark:bg-gray-800/80"
                     >{{ apiByIdExample }}</pre>
                 </div>
               </UCard>
@@ -967,7 +967,7 @@ const sEmbedSnippet = computed(
                   <span class="text-muted text-xs font-medium">Response</span>
 
                   <pre
-                    class="max-h-40 min-h-[5rem] overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-xs dark:border-gray-700 dark:bg-gray-800/80"
+                    class="code-highlight max-h-40 min-h-[5rem] overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs dark:border-gray-700 dark:bg-gray-800/80"
                     >{{ sShieldsDataExample }}</pre>
                 </div>
               </UCard>

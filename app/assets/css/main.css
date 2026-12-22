@@ -70,3 +70,23 @@ pre {
   mask-position: center;
   mask-repeat: no-repeat;
 }
+
+/* Geist Mono Highlight: color font that syntax-highlights code via CSS only.
+   https://geist-mono-highlight.vercel.app/ (font: OFL, lexer: MIT) */
+@font-face {
+  font-family: "Geist Mono Highlight";
+  src: url("/fonts/geist-mono-highlight/GeistMonoHighlight.woff2")
+    format("woff2");
+  font-display: swap;
+}
+
+.code-highlight {
+  font-family: "Geist Mono Highlight", var(--font-mono);
+  font-kerning: none;
+  font-variation-settings: "THME" 1;
+  font-palette: light;
+}
+
+.dark .code-highlight {
+  font-palette: dark;
+}
