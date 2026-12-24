@@ -78,10 +78,13 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       //   icon: "material-symbols:check-circle-outline",
       // });
 
-      if (routeQueryParams.redirect) {
-        console.log("redirecting to", routeQueryParams.redirect);
+      const redirectUrl = safeRedirectUrl(
+        routeQueryParams.redirect,
+        window.location.origin,
+      );
 
-        window.location.href = routeQueryParams.redirect as string;
+      if (redirectUrl) {
+        window.location.href = redirectUrl;
       } else {
         const userId = response.userId;
         if (userId) {
