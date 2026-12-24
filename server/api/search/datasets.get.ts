@@ -140,14 +140,29 @@ export default defineEventHandler(async (event) => {
         identifier: true,
         identifierType: true,
         publishedAt: true,
-        _count: {
-          select: {
-            citations: true,
-            mentions: true,
-          },
-        },
       },
     });
+
+    // Counted separately: Prisma's `_count` select aggregates the whole
+    // Citation and Mention tables before filtering, which doesn't use the index.
+    const [citationCounts, mentionCounts] = await Promise.all([
+      prisma.citation.groupBy({
+        by: ["datasetId"],
+        where: { datasetId: { in: datasetIds } },
+        _count: { _all: true },
+      }),
+      prisma.mention.groupBy({
+        by: ["datasetId"],
+        where: { datasetId: { in: datasetIds } },
+        _count: { _all: true },
+      }),
+    ]);
+    const citationCountByDataset = new Map(
+      citationCounts.map((c) => [c.datasetId, c._count._all]),
+    );
+    const mentionCountByDataset = new Map(
+      mentionCounts.map((m) => [m.datasetId, m._count._all]),
+    );
 
     const dIndexRows = await prisma.dIndex.findMany({
       where: { datasetId: { in: datasetIds } },
@@ -203,8 +218,8 @@ export default defineEventHandler(async (event) => {
           identifierType: dataset.identifierType,
           publishedAt: dataset.publishedAt,
           dIndex: dIndexByDatasetId.get(dataset.id) ?? 0,
-          citationCount: dataset._count.citations,
-          mentionCount: dataset._count.mentions,
+          citationCount: citationCountByDataset.get(dataset.id) ?? 0,
+          mentionCount: mentionCountByDataset.get(dataset.id) ?? 0,
           rankingScore: rankingScoreByDatasetId.get(dataset.id),
         };
       })
