@@ -55,7 +55,9 @@ const searchForDatasets = async (page: number = 1, reset: boolean = false) => {
   searchLoading.value = true;
   console.log("Searching for datasets on page", page);
 
-  await $fetch(`/api/datasets/search?q=${searchTerm.value}&page=${page}`)
+  await $fetch(
+    `/api/datasets/search?q=${encodeURIComponent(searchTerm.value)}&page=${page}`,
+  )
     .then((response) => {
       console.log(response);
       searchResults.value = response.datasets as SearchResult[];

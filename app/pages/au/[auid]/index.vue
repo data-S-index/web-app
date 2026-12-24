@@ -25,6 +25,7 @@ interface AuthorDatasetsResponse {
   sindexOverTime?: { years: number[]; scores: number[] };
   averageFairScore: number;
   totalCitations: number;
+  totalMentions: number;
 }
 
 const route = useRoute();
@@ -105,16 +106,7 @@ const datasetCount = computed(() => response.value?.totalDatasets ?? 0);
 
 const totalCitations = computed(() => response.value?.totalCitations ?? 0);
 
-const totalMentions = computed(() => {
-  const list = datasets.value;
-  if (!list.length) return 0;
-
-  return list.reduce(
-    (sum: number, item: AuthorDatasetItem) =>
-      sum + item.dataset.mentions.length,
-    0,
-  );
-});
+const totalMentions = computed(() => response.value?.totalMentions ?? 0);
 
 const averageFairScore = computed(() => response.value?.averageFairScore ?? 0);
 

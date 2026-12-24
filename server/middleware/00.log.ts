@@ -13,7 +13,7 @@ function getRequestType(path: string): "page" | "api" | null {
 }
 
 export default defineEventHandler((event) => {
-  const url = event.node.req.url ?? "";
+  const url = redactUrl(event.node.req.url ?? "");
   const type = getRequestType(event.path.split("?")[0] ?? "");
 
   if (!type) return;

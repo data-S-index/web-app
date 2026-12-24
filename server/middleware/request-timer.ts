@@ -17,7 +17,7 @@ export default defineEventHandler((event) => {
   const startTime = performance.now();
 
   event.node.res.on("finish", () => {
-    const url = event.node.req.url ?? "";
+    const url = redactUrl(event.node.req.url ?? "");
 
     if (SKIPPED_PREFIXES.some((prefix) => url.startsWith(prefix))) {
       return;

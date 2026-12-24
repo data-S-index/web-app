@@ -1,3 +1,5 @@
+import { safeDecode } from "~~/server/utils/doi";
+
 // Rate limit configuration: 5 requests per minute per user/IP (stricter)
 const RATE_LIMIT_CONFIG = {
   maxRequests: 5,
@@ -38,7 +40,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Normalize DOI for cache key (remove any URL encoding variations)
-  const normalizedDoi = decodeURIComponent(doi).trim().toLowerCase();
+  const normalizedDoi = safeDecode(doi).trim().toLowerCase();
   const cacheKey = `${CACHE_KEY_PREFIX}:${normalizedDoi}`;
 
   // Check cache first

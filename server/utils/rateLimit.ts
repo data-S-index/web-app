@@ -36,7 +36,9 @@ const REDIS_TIMEOUT_MS = 3000;
 
 // Checks and counts a request in one step. Redis runs a script without letting
 // other commands in between, so requests arriving together can't all read the
-// count before any of them adds to it. Returns [allowed, count, ttl].
+// count before any of them adds to it. The window starts at the first request and
+// later ones don't extend it, or steady clients would never get a new window.
+// Returns [allowed, count, ttl].
 const RATE_LIMIT_SCRIPT = `
 local count = tonumber(redis.call("GET", KEYS[1]) or "0")
 
@@ -45,9 +47,14 @@ if count >= tonumber(ARGV[1]) then
 end
 
 count = redis.call("INCR", KEYS[1])
-redis.call("EXPIRE", KEYS[1], ARGV[2])
+local ttl = redis.call("TTL", KEYS[1])
 
-return { 1, count, tonumber(ARGV[2]) }
+if ttl < 0 then
+  redis.call("EXPIRE", KEYS[1], ARGV[2])
+  ttl = tonumber(ARGV[2])
+end
+
+return { 1, count, ttl }
 `;
 
 /**

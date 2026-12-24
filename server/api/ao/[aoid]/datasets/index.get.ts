@@ -1,5 +1,5 @@
 const CACHE_TTL_SECONDS = 86400; // 1 day
-const CACHE_KEY_PREFIX = "ao:datasets";
+const CACHE_KEY_PREFIX = "ao:datasets:v2"; // v2: adds totalMentions
 
 function parseAoId(value: string | undefined): number | null {
   if (value == null || value.trim() === "") return null;
@@ -87,11 +87,13 @@ export default defineEventHandler(async (event) => {
   // - totalDatasets
   // - avgFairScore (avg fuji score across all org datasets)
   // - totalCitations (count citations across all org datasets)
+  // - totalMentions (count mentions across all org datasets)
   const [agg] = await prisma.$queryRaw<
     Array<{
       totalDatasets: bigint;
       averageFairScore: number | null;
       totalCitations: bigint;
+      totalMentions: bigint;
     }>
   >`
     WITH org_ds AS (
@@ -102,7 +104,8 @@ export default defineEventHandler(async (event) => {
     SELECT
       (SELECT COUNT(*) FROM org_ds) AS "totalDatasets",
       (SELECT AVG(fs."score") FROM "FujiScore" fs JOIN org_ds o ON o."datasetId" = fs."datasetId") AS "averageFairScore",
-      (SELECT COUNT(*) FROM "Citation" c JOIN org_ds o ON o."datasetId" = c."datasetId") AS "totalCitations"
+      (SELECT COUNT(*) FROM "Citation" c JOIN org_ds o ON o."datasetId" = c."datasetId") AS "totalCitations",
+      (SELECT COUNT(*) FROM "Mention" m JOIN org_ds o ON o."datasetId" = m."datasetId") AS "totalMentions"
   `;
 
   // S-index from precomputed AutomatedOrganizationSIndex table (score per year)
@@ -145,6 +148,7 @@ export default defineEventHandler(async (event) => {
     sindexOverTime,
     averageFairScore: agg?.averageFairScore ?? 0,
     totalCitations: Number(agg?.totalCitations ?? 0n),
+    totalMentions: Number(agg?.totalMentions ?? 0n),
   };
   await redis.setex(cacheKey, CACHE_TTL_SECONDS, JSON.stringify(payload));
   setHeader(event, "X-Cache", "MISS");

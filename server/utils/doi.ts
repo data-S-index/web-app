@@ -1,4 +1,16 @@
 /**
+ * Decode a URL-encoded value, or return it unchanged when it isn't valid
+ * encoding (e.g. a literal %), where decodeURIComponent would throw.
+ */
+export function safeDecode(input: string): string {
+  try {
+    return decodeURIComponent(input);
+  } catch {
+    return input;
+  }
+}
+
+/**
  * Normalize a DOI string so that it can be consistently used for lookups.
  *
  * - Decodes URL-encoded values (e.g. %2F)
@@ -7,7 +19,7 @@
  * - Lowercases the remaining identifier
  */
 export default function normalizeDoi(input: string): string {
-  const rawDoi = decodeURIComponent(input).trim();
+  const rawDoi = safeDecode(input).trim();
 
   const lowerRaw = rawDoi.toLowerCase();
   const DOI_PREFIXES = [

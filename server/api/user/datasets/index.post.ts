@@ -30,6 +30,8 @@ export default defineEventHandler(async (event) => {
       userId: userId,
       datasetId: datasetId,
     })),
+    // Claiming a dataset again is a no-op
+    skipDuplicates: true,
   });
 
   await invalidateUserDatasetsCache(userId);

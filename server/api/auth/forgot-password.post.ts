@@ -85,7 +85,7 @@ export default defineEventHandler(async (event) => {
 
   const user = await prisma.user.findUnique({
     where: { login: email },
-    select: { id: true, givenName: true },
+    select: { id: true },
   });
 
   // Always return success to avoid email enumeration
@@ -115,6 +115,9 @@ export default defineEventHandler(async (event) => {
 
   const resend = new Resend(process.env.RESEND_API_KEY);
 
+  // Don't put profile details such as the name in this email. Signup doesn't
+  // verify addresses, so they may have been written by someone else to phish the
+  // recipient. Escaping isn't enough: mail apps turn plain text URLs into links.
   const response = await resend.emails.send({
     from: "Scholar Data <noreply@scholardata.io>",
     to: [email],
@@ -122,7 +125,7 @@ export default defineEventHandler(async (event) => {
     html: `
   <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #333;">
     <h2 style="color: #1a1a1a;">Reset Your Password</h2>
-    <p>Hi${user.givenName ? ` ${user.givenName}` : ""},</p>
+    <p>Hi,</p>
     <p>We received a request to reset your password on Scholar Data. Click the button below to choose a new password:</p>
     <div style="text-align: center; margin: 32px 0;">
       <a href="${resetUrl}"

@@ -1,3 +1,5 @@
+import { safeDecode } from "~~/server/utils/doi";
+
 // Rate limit configuration: 5 requests per minute per user/IP (stricter)
 const RATE_LIMIT_CONFIG = {
   maxRequests: 5,
@@ -40,13 +42,13 @@ export default defineEventHandler(async (event) => {
   }
 
   // Create cache key from normalized parameters
-  const normalizedUrl = decodeURIComponent(url).trim().toLowerCase();
+  const normalizedUrl = safeDecode(url).trim().toLowerCase();
   const cacheKeyParts = [normalizedUrl];
   if (pubyear) {
-    cacheKeyParts.push(decodeURIComponent(pubyear).trim());
+    cacheKeyParts.push(safeDecode(pubyear).trim());
   }
   if (subfieldId) {
-    cacheKeyParts.push(decodeURIComponent(subfieldId).trim());
+    cacheKeyParts.push(safeDecode(subfieldId).trim());
   }
   const cacheKey = `${CACHE_KEY_PREFIX}:${cacheKeyParts.join(":")}`;
 

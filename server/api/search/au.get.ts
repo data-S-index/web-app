@@ -1,5 +1,5 @@
 const CACHE_TTL_SECONDS = 86400; // 1 day
-const CACHE_KEY_PREFIX = "search:au";
+const CACHE_KEY_PREFIX = "search:au:v2"; // v2: one list across both indexes
 
 // Public search - no auth required. Returns a paginated list of users (regular + automated), with regular users first.
 export default defineEventHandler(async (event) => {
@@ -12,9 +12,9 @@ export default defineEventHandler(async (event) => {
 
   const limit = 20;
   const MEILISEARCH_MAX_RESULTS = 1000;
-  const maxOffset = MEILISEARCH_MAX_RESULTS - limit;
   const maxPage = Math.floor(MEILISEARCH_MAX_RESULTS / limit);
-  const offset = (page - 1) * limit;
+  const requestedPage = Math.min(Math.max(page, 1), maxPage);
+  const offset = (requestedPage - 1) * limit;
 
   if (!searchTerm.trim()) {
     return {
@@ -43,34 +43,34 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const validatedOffset = Math.min(offset, maxOffset);
-    const validatedPageForOffset =
-      validatedOffset !== offset
-        ? Math.floor(validatedOffset / limit) + 1
-        : page;
-
     const auIndex = meilisearch.index("automated-user");
     const userIndex = meilisearch.index("user");
 
-    // Search indexes based on filter; gracefully handle missing user index
-    const [auSearchResults, userSearchResults] = await Promise.all([
-      profileType !== "user"
-        ? auIndex.search(searchTerm, {
-            limit,
-            offset: validatedOffset,
-            showRankingScore: true,
-          })
-        : Promise.resolve({ hits: [], estimatedTotalHits: 0 }),
+    // Page through both indexes as one list: every regular user, then the
+    // automated users. Where the automated users start depends on the number of
+    // regular users, so that search goes first and asks for an exact total
+    // (page/hitsPerPage) instead of an estimate. The user index may be missing.
+    const noUsers = { hits: [], totalHits: 0 };
+    const userSearchResults =
       profileType !== "au"
-        ? userIndex
+        ? await userIndex
             .search(searchTerm, {
-              limit,
-              offset: validatedOffset,
+              page: requestedPage,
+              hitsPerPage: limit,
               showRankingScore: true,
             })
-            .catch(() => ({ hits: [], estimatedTotalHits: 0 }))
-        : Promise.resolve({ hits: [], estimatedTotalHits: 0 }),
-    ]);
+            .catch(() => noUsers)
+        : noUsers;
+
+    // Fill what is left of the page. A limit of 0 still returns the total.
+    const auSearchResults =
+      profileType !== "user"
+        ? await auIndex.search(searchTerm, {
+            limit: limit - userSearchResults.hits.length,
+            offset: Math.max(0, offset - userSearchResults.totalHits),
+            showRankingScore: true,
+          })
+        : { hits: [], estimatedTotalHits: 0 };
 
     type AuHit = {
       id: string | number;
@@ -222,7 +222,7 @@ export default defineEventHandler(async (event) => {
     const users = [...regularUsers, ...automatedUsers];
 
     const rawAuTotal = auSearchResults.estimatedTotalHits || 0;
-    const rawUserTotal = userSearchResults.estimatedTotalHits || 0;
+    const rawUserTotal = userSearchResults.totalHits || 0;
     const totalCount = Math.min(
       rawAuTotal + rawUserTotal,
       MEILISEARCH_MAX_RESULTS,
@@ -231,10 +231,7 @@ export default defineEventHandler(async (event) => {
     const calculatedMaxPage =
       totalCount > 0 ? Math.ceil(totalCount / limit) : 1;
     const actualMaxPage = Math.min(calculatedMaxPage, maxPage);
-    const validatedPage = Math.max(
-      1,
-      Math.min(validatedPageForOffset, actualMaxPage),
-    );
+    const validatedPage = Math.min(requestedPage, actualMaxPage);
 
     const queryEndTime = performance.now();
     const queryDuration = queryEndTime - queryStartTime;
