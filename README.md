@@ -152,7 +152,7 @@ The root `/sitemap_index.xml` is served by the app and lists the static `pages` 
 
 #### Generating all sitemaps
 
-All dynamic content (datasets ~70M, users ~4M, orgs ~250k) is pre-generated as static XML files and served from the CDN.
+All dynamic content (datasets ~80M, users ~4M, orgs ~250k) is pre-generated as static XML files and served from the CDN.
 
 1. **Generate the files** (requires a live `DATABASE_URL` and `NUXT_SITE_URL` in your `.env`):
 

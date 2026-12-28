@@ -144,7 +144,7 @@ useScholarOgImage({
 
           <ul class="text-muted list-disc space-y-2 pl-6 text-sm">
             <li>
-              Indexes and tracks over 70 million datasets sourced from
+              Indexes and tracks over 80 million datasets sourced from
               repositories including DataCite and EMDB;
             </li>
 
