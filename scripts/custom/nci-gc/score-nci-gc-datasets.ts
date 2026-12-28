@@ -44,11 +44,8 @@ const { values: args } = parseArgs({
   },
 });
 
-// Same servers, login and request as scripts/schedule/update-fuji-score.ts
-const FUJI_SERVERS = [
-  "https://mc-mulwihhxbw.bunny.run",
-  "https://mc-glgu7jhtbj.bunny.run",
-];
+// Same server, login and request as scripts/schedule/update-fuji-score.ts
+const FUJI_URL = "https://mc-ax07vic1rc.bunny.run";
 const FUJI_AUTH = `Basic ${Buffer.from("marvel:wonderwoman").toString("base64")}`;
 const ATTEMPTS = 3;
 const API_BASE_URL = args.api.replace(/\/+$/, "");
@@ -66,8 +63,8 @@ interface FujiResponse {
   software_version: string;
 }
 
-const evaluate = async (server: string, url: string) => {
-  const response = await fetch(`${server}/fuji/api/v1/evaluate`, {
+const evaluate = async (url: string) => {
+  const response = await fetch(`${FUJI_URL}/fuji/api/v1/evaluate`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: FUJI_AUTH },
     body: JSON.stringify({
@@ -194,31 +191,22 @@ const main = async () => {
   console.log(`${datasetIds.size} datasets found on ${API_BASE_URL}`);
 
   const results: ((typeof studies)[number] &
-    Awaited<ReturnType<typeof evaluate>>)[] = new Array(studies.length);
-  let next = 0;
+    Awaited<ReturnType<typeof evaluate>>)[] = [];
 
-  // One request at a time per server: the regular workers use them too
-  await Promise.all(
-    FUJI_SERVERS.map(async (_, worker) => {
-      while (next < studies.length) {
-        const index = next++;
-        const study = studies[index];
-
-        for (let attempt = 0; ; attempt++) {
-          const server = FUJI_SERVERS[(worker + attempt) % FUJI_SERVERS.length];
-          try {
-            const result = await evaluate(server, study.url);
-            results[index] = { ...study, ...result };
-            console.log(`${study.identifier}: ${result.score}`);
-            break;
-          } catch (error) {
-            console.warn(`${study.identifier} failed on ${server}:`, error);
-            if (attempt + 1 >= ATTEMPTS) throw error;
-          }
-        }
+  // One request at a time: the regular workers use the server too
+  for (const study of studies) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const result = await evaluate(study.url);
+        results.push({ ...study, ...result });
+        console.log(`${study.identifier}: ${result.score}`);
+        break;
+      } catch (error) {
+        console.warn(`${study.identifier} failed:`, error);
+        if (attempt >= ATTEMPTS) throw error;
       }
-    }),
-  );
+    }
+  }
 
   // Written only once every study has a score
   fs.writeFileSync(

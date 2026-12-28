@@ -7,106 +7,47 @@ const adapter = new PrismaPg({
 });
 const prisma = new PrismaClient({ adapter });
 
+// Queues every dataset without a FUJI score, spacing each DOI prefix evenly through
+// the queue. Same query as sql/fuji-job-seed.sql (explained there), without its limit.
 const seedJobs = async () => {
-  // Configuration
-  const fetchBatchSize = 10000; // Number of records to fetch from DB per round
-  const insertBatchSize = 1000; // Number of records to insert per batch
-  let lastId = 0; // Cursor for pagination
-  let totalProcessed = 0;
-  let roundNumber = 0;
-
-  // First, get the total count for progress tracking
-  const totalCount = await prisma.dataset.count({
-    where: {
-      fujiScore: null,
-    },
-  });
-
-  console.log(`\n🌱 Seeding jobs from ${totalCount.toLocaleString()} datasets`);
-  console.log(`   Fetch batch size: ${fetchBatchSize.toLocaleString()}`);
-  console.log(`   Insert batch size: ${insertBatchSize.toLocaleString()}\n`);
-
+  console.log("\n🌱 Seeding jobs for all datasets without a FUJI score...");
   const startTime = Date.now();
-  const barLength = 40;
 
-  // Process in rounds until all records are processed
-  while (true) {
-    roundNumber++;
-
-    // Fetch a batch of datasets using cursor-based pagination
-    const datasets = await prisma.dataset.findMany({
-      where: {
-        fujiScore: null,
-        id: {
-          gt: lastId, // Only get records with ID greater than the last processed ID
-        },
-      },
-      take: fetchBatchSize,
-      orderBy: {
-        id: "asc", // Important: order by ID for cursor pagination
-      },
-      select: {
-        id: true, // Only select the ID field to reduce memory usage
-      },
-    });
-
-    // If no more records, we're done
-    if (datasets.length === 0) {
-      break;
-    }
-
-    console.log(
-      `\n📦 Round ${roundNumber}: Processing ${datasets.length.toLocaleString()} datasets...`,
-    );
-
-    // Process this batch in smaller insert batches
-    for (let i = 0; i < datasets.length; i += insertBatchSize) {
-      const batch = datasets.slice(i, i + insertBatchSize);
-      const batchData = batch.map((dataset) => ({
-        datasetId: dataset.id,
-      }));
-
-      try {
-        await prisma.fujiJob.createMany({
-          data: batchData,
-          skipDuplicates: true, // Skip if job already exists
-        });
-      } catch (error) {
-        console.error(
-          `\n❌ Error inserting batch starting at index ${i}:`,
-          error,
-        );
-        // Continue with next batch even if one fails
-      }
-
-      // Update lastId for next round
-      lastId = Math.max(...batch.map((d) => d.id));
-
-      // Update progress
-      totalProcessed += batch.length;
-      const progress = (totalProcessed / totalCount) * 100;
-      const filled = Math.round((progress / 100) * barLength);
-      const empty = barLength - filled;
-      const bar = "█".repeat(filled) + "░".repeat(empty);
-      const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-      const rate = totalProcessed / (parseFloat(elapsed) || 1);
-      const remaining = totalCount - totalProcessed;
-      const eta = remaining / rate;
-
-      process.stdout.write(
-        `\r${bar} ${progress.toFixed(1)}% | ${totalProcessed.toLocaleString()}/${totalCount.toLocaleString()} | ⏱️  ${elapsed}s | ETA: ${eta.toFixed(1)}s | Round ${roundNumber}`,
-      );
-    }
-
-    // If we got fewer records than requested, we've reached the end
-    if (datasets.length < fetchBatchSize) {
-      break;
-    }
-  }
+  // One statement, as the spacing has to be worked out across the whole queue
+  const inserted = await prisma.$executeRaw`
+    WITH "candidates" AS MATERIALIZED (
+      SELECT
+        d."id",
+        COALESCE(substring(d."identifier" FROM '(10[.][0-9.]+)/'), d."identifierType") AS "prefix"
+      FROM "Dataset" d
+      LEFT JOIN "FujiScore" f ON d."id" = f."datasetId"
+      WHERE f."datasetId" IS NULL
+    ),
+    "prefixes" AS MATERIALIZED (
+      SELECT "prefix", COUNT(*) AS "total", RANDOM() AS "offset"
+      FROM "candidates"
+      GROUP BY "prefix"
+    ),
+    "spread" AS (
+      SELECT
+        c."id",
+        (ROW_NUMBER() OVER (PARTITION BY c."prefix" ORDER BY RANDOM()) - p."offset") / p."total" AS "position"
+      FROM "candidates" c
+      JOIN "prefixes" p ON p."prefix" = c."prefix"
+    ),
+    "ordered" AS (
+      SELECT "id", ROW_NUMBER() OVER (ORDER BY "position", "id") AS "n"
+      FROM "spread"
+    )
+    INSERT INTO "FujiJob" ("datasetId", "created", "updated")
+    SELECT "id", NOW() + ("n" - 1) * INTERVAL '1 millisecond', NOW()
+    FROM "ordered"
+    ON CONFLICT ("datasetId") DO NOTHING
+  `;
 
   const totalTime = ((Date.now() - startTime) / 1000).toFixed(1);
   console.log(
-    `\n\n✅ Successfully seeded ${totalProcessed.toLocaleString()} jobs in ${totalTime}s across ${roundNumber} rounds\n`,
+    `\n✅ Successfully seeded ${inserted.toLocaleString()} jobs in ${totalTime}s\n`,
   );
 };
 
@@ -117,7 +58,9 @@ const main = async () => {
   await seedJobs();
 };
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());
