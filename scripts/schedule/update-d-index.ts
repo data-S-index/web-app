@@ -3,7 +3,11 @@ import { fileURLToPath } from "url";
 import { PrismaClient } from "../../shared/generated/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import "dotenv/config";
-import { notifyRunFailure, notifyRunResult } from "./notify-discord";
+import {
+  notifyRunFailure,
+  notifyRunProgress,
+  notifyRunResult,
+} from "./notify-discord";
 
 const JOB_NAME = "D-index update";
 
@@ -18,6 +22,15 @@ const MTw_DEFAULT = 1.0;
 const QUEUE_REFRESH_INTERVAL_MS = Number(
   process.env.D_INDEX_QUEUE_REFRESH_MS ?? 5 * 60 * 1000,
 );
+
+// Post a checkpoint to Discord each time this many more datasets are done
+const PROGRESS_REPORT_EVERY = Number(
+  process.env.D_INDEX_PROGRESS_REPORT_EVERY ?? 100_000,
+);
+
+// Ride out short database outages instead of ending the run
+const MAX_CONSECUTIVE_CLAIM_FAILURES = 5;
+const CLAIM_RETRY_DELAY_MS = 5_000;
 
 const ts = () => new Date().toISOString();
 
@@ -305,6 +318,11 @@ async function main() {
   let remainingAtCount = total;
   let countedAt = Date.now();
   let claimedSinceCount = 0;
+  let consecutiveClaimFailures = 0;
+
+  // Since the last Discord checkpoint
+  let batchStartedAt = startTime;
+  let batchFailed = 0;
 
   while (true) {
     if (Date.now() - countedAt >= QUEUE_REFRESH_INTERVAL_MS) {
@@ -320,7 +338,29 @@ async function main() {
       }
     }
 
-    const datasetId = await claimNextJob();
+    let datasetId: number | null;
+    try {
+      datasetId = await claimNextJob();
+    } catch (error) {
+      consecutiveClaimFailures++;
+      console.error(
+        `[${ts()}] Claim failed (${consecutiveClaimFailures}/${MAX_CONSECUTIVE_CLAIM_FAILURES}):`,
+        error,
+      );
+
+      if (consecutiveClaimFailures >= MAX_CONSECUTIVE_CLAIM_FAILURES) {
+        throw new Error(
+          `Aborting after ${consecutiveClaimFailures} consecutive claim failures`,
+          { cause: error },
+        );
+      }
+
+      await new Promise((resolve) =>
+        setTimeout(resolve, CLAIM_RETRY_DELAY_MS * consecutiveClaimFailures),
+      );
+      continue;
+    }
+    consecutiveClaimFailures = 0;
     if (datasetId === null) break;
     claimedSinceCount++;
 
@@ -336,6 +376,7 @@ async function main() {
       }
     } catch (error) {
       failed++;
+      batchFailed++;
       failedIds.push(datasetId);
       console.error(
         `[${ts()}] Failed dataset ${datasetId} after ${formatSeconds(Date.now() - jobStarted)}:`,
@@ -349,9 +390,26 @@ async function main() {
     const pct = ((done / (done + remaining)) * 100).toFixed(1);
     const msPerJob = elapsedMs / done;
     const perHour = Math.round(3_600_000 / msPerJob);
+    const eta = formatDuration(remaining * msPerJob);
     console.log(
-      `[${ts()}] [${pct}%] ${done.toLocaleString()}/${(done + remaining).toLocaleString()} | elapsed ${formatDuration(elapsedMs)} | ${remaining.toLocaleString()} left | ETA ${formatDuration(remaining * msPerJob)} (${perHour.toLocaleString()}/h)`,
+      `[${ts()}] [${pct}%] ${done.toLocaleString()}/${(done + remaining).toLocaleString()} | elapsed ${formatDuration(elapsedMs)} | ${remaining.toLocaleString()} left | ETA ${eta} (${perHour.toLocaleString()}/h)`,
     );
+
+    if (done % PROGRESS_REPORT_EVERY === 0) {
+      await notifyRunProgress(
+        JOB_NAME,
+        `${done.toLocaleString()} datasets done`,
+        {
+          "This batch": `${PROGRESS_REPORT_EVERY.toLocaleString()} in ${formatDuration(Date.now() - batchStartedAt)}`,
+          "Batch failed": batchFailed,
+          "Run failed": failed,
+          "Run elapsed": formatDuration(elapsedMs),
+          ETA: `${eta} (~${remaining.toLocaleString()} left at ${perHour.toLocaleString()}/h)`,
+        },
+      );
+      batchStartedAt = Date.now();
+      batchFailed = 0;
+    }
   }
 
   const elapsedSeconds = (Date.now() - startTime) / 1000;
