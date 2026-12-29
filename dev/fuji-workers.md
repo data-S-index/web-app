@@ -62,6 +62,8 @@ All of these are environment variables, set on the command line or in `.env`. Va
 
   Datasets from publishers with a fixed score skip FUJI and get only the finishing line. Failures also show how long the attempt took.
 
+- **Prefix cooldown:** after a dataset is claimed, others with the same DOI prefix are held back for 15 seconds, so the worker isn't sent to the same site many times in a row. It gets the next job with a different prefix instead. If there isn't one among the 500 oldest jobs, it logs `All queued prefixes are cooling down` and waits. Publishers with a fixed score aren't held back. To change the time, edit `PREFIX_COOLDOWN_MS` in `server/utils/fujiPrefixCooldown.ts` and deploy the site.
+
 - **Discord checkpoints:** every 10,000 datasets scored, the worker posts:
   - the batch's counts and how long it took
   - failures and elapsed time for the whole run

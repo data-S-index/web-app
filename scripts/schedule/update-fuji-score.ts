@@ -35,6 +35,8 @@ const HEALTH_CHECK_ATTEMPTS = 10;
 
 const MAX_CONSECUTIVE_CLAIM_FAILURES = 5;
 const CLAIM_RETRY_DELAY_MS = 5_000;
+// Wait when the site says every queued DOI prefix is cooling down but not for how long
+const DEFAULT_COOLDOWN_WAIT_MS = 5_000;
 
 // In GitHub Actions, stop claiming before the workflow's 120 minute timeout, which would
 // kill the run before it sends its summary and drop the dataset it had claimed.
@@ -93,6 +95,7 @@ interface SubmitPayload {
 
 type ClaimResponse =
   | { status: "empty" }
+  | { status: "cooldown"; retryAfterMs: number }
   | { status: "skipped"; datasetId: number; reason: string }
   | {
       status: "pending";
@@ -138,6 +141,16 @@ async function claimNextJob(): Promise<ClaimResponse> {
     method: "POST",
     headers: { "x-fuji-job-secret": FUJI_JOB_SECRET },
   });
+
+  // Every queued DOI prefix was claimed moments ago
+  if (response.status === 429) {
+    const seconds = Number(response.headers.get("retry-after"));
+
+    return {
+      status: "cooldown",
+      retryAfterMs: seconds > 0 ? seconds * 1000 : DEFAULT_COOLDOWN_WAIT_MS,
+    };
+  }
 
   if (!response.ok) {
     throw new Error(`Claim request failed with status ${response.status}`);
@@ -440,6 +453,14 @@ async function main() {
     }
     consecutiveClaimFailures = 0;
     if (job.status === "empty") break;
+    if (job.status === "cooldown") {
+      const { retryAfterMs } = job;
+      console.log(
+        `[${ts()}] All queued prefixes are cooling down, waiting ${formatSeconds(retryAfterMs)}`,
+      );
+      await new Promise((resolve) => setTimeout(resolve, retryAfterMs));
+      continue;
+    }
     claimedSinceQueueRead++;
 
     const jobStarted = Date.now();
