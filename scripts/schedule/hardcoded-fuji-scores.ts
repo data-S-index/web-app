@@ -85,6 +85,8 @@ const AUTOMATED_HARDCODED_PUBLISHER_ID_SCORES: Record<string, number> = {
   "subgoe.jna": 13.46,
   "nreu.famosh": 13.46,
   emdb: 42.31,
+  "cdl.ucla": 48.08,
+  "xaqp.grcile": 61.54,
 };
 
 const MANUAL_PUBLISHER_ID_SCORES: Record<string, number> = {
